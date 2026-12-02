@@ -18,13 +18,9 @@ public class TwoBusImpedanceLinearResolutionResult {
     private final Complex z21;
     private final Complex z12;
 
-    private final Complex z22At20Hz;
-    private final Complex z21At20Hz;
-    private final Complex z12At20Hz;
-
     private Map<Integer, Complex> bus2ToZknf;
 
-    TwoBusImpedanceLinearResolutionResult(LfBus bus2, Complex v2, ImpedanceLinearResolution.ImpedanceUpperTriangle zT, ImpedanceLinearResolution.ImpedanceUpperTriangle zTAt20Hz, int numBus2Fault) {
+    TwoBusImpedanceLinearResolutionResult(LfBus bus2, Complex v2, ImpedanceLinearResolution.ImpedanceUpperTriangle zT, int numBus2Fault) {
         this.bus2 = bus2;
 
         this.numBus2Fault = numBus2Fault;
@@ -34,10 +30,6 @@ public class TwoBusImpedanceLinearResolutionResult {
         this.z22 = zT.z22();
         this.z21 = zT.z21();
         this.z12 = zT.z12();
-
-        this.z22At20Hz = zTAt20Hz.z22();
-        this.z21At20Hz = zTAt20Hz.z21();
-        this.z12At20Hz = zTAt20Hz.z12();
     }
 
     public void updateWithVoltagesdelta2(AdmittanceMatrix y, DenseMatrix dEn) {
@@ -58,18 +50,6 @@ public class TwoBusImpedanceLinearResolutionResult {
 
     public Complex getZ22() {
         return z22;
-    }
-
-    public Complex getZ22At20Hz() {
-        return z22At20Hz;
-    }
-
-    public Complex getZ21At20Hz() {
-        return z21At20Hz;
-    }
-
-    public Complex getZ12At20Hz() {
-        return z12At20Hz;
     }
 
     public Complex getV2() {
