@@ -601,7 +601,7 @@ public class ShortCircuitResult {
         }
         double omega = 2 * PI * FrequencyType.FREQ_50_HZ.getFrequency();
         double tauInSeconds = reactance / (omega * resistance);
-        return Duration.ofSeconds(Math.round(tauInSeconds));
+        return Duration.ofNanos(Math.round(tauInSeconds * 1e9));
     }
 
     private Complex computeEquivalentImpedance() {
