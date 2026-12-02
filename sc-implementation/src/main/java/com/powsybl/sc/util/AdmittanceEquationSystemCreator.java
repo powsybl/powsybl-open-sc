@@ -214,10 +214,7 @@ public final class AdmittanceEquationSystemCreator {
             };
 
             // coef to adapt reactance if freq is not 50Hz
-            double freqCoef = 1.0;
-            if (frequencyType == FrequencyType.FREQ_20_HZ) {
-                freqCoef = 20. / 50.;
-            }
+            double freqCoef = frequencyType.getReactanceCoefficient();
 
             Complex z = y.reciprocal();
             z = new Complex(z.getReal(), z.getImaginary() * freqCoef);

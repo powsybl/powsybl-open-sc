@@ -75,10 +75,7 @@ public class HomopolarModel {
     public static HomopolarModel build(LfBranch branch, FrequencyType frequencyType) {
         Objects.requireNonNull(branch);
 
-        double freqCoef = 1.0;
-        if (frequencyType == FrequencyType.FREQ_20_HZ) {
-            freqCoef = 20. / 50.;
-        }
+        double freqCoef = frequencyType.getReactanceCoefficient();
 
         var piModel = branch.getPiModel();
         Complex z = new Complex(piModel.getR(), piModel.getX());
