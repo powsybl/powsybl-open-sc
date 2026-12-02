@@ -12,7 +12,7 @@ import com.powsybl.iidm.network.Generator;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.openloadflow.OpenLoadFlowParameters;
 import com.powsybl.openloadflow.ac.AcLoadFlowParameters;
-import com.powsybl.openloadflow.graph.EvenShiloachGraphDecrementalConnectivityFactory;
+import com.powsybl.openloadflow.graph.dtree.DTreeGraphConnectivityFactory;
 import com.powsybl.openloadflow.network.LfBus;
 import com.powsybl.openloadflow.network.LfGenerator;
 import com.powsybl.openloadflow.network.LfNetwork;
@@ -123,7 +123,7 @@ public final class ShortCircuitHelper {
                 openScParameters.getLoadFlowParameters(),
                 loadflowParametersExt,
                 openScParameters.getMatrixFactory(),
-                new EvenShiloachGraphDecrementalConnectivityFactory<>(),
+                new DTreeGraphConnectivityFactory<>(),
                 false,
                 false);
     }
