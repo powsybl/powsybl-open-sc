@@ -596,11 +596,15 @@ public class ShortCircuitResult {
         }
         double resistance = zEquivalent.getReal();
         double reactance = zEquivalent.getImaginary();
-        if (!(resistance >= IMPEDANCE_EPSILON_PU && reactance > 0)) {
+        double omega = 2 * PI * FrequencyType.FREQ_50_HZ.getFrequency();
+        double tauInSeconds;
+        if (resistance >= IMPEDANCE_EPSILON_PU && reactance >= 0) {
+            tauInSeconds = reactance / (omega * resistance);
+        } else if (Math.abs(reactance) >= IMPEDANCE_EPSILON_PU) {
+            tauInSeconds = resistance / (omega * Math.abs(reactance));
+        } else {
             return null;
         }
-        double omega = 2 * PI * FrequencyType.FREQ_50_HZ.getFrequency();
-        double tauInSeconds = reactance / (omega * resistance);
         return Duration.ofNanos(Math.round(tauInSeconds * 1e9));
     }
 
