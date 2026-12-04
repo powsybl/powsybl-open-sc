@@ -9,10 +9,10 @@ package com.powsybl.sc.implementation;
 
 import com.powsybl.iidm.network.Network;
 import com.powsybl.openloadflow.network.LfBus;
-import com.powsybl.openloadflow.network.LfNetwork;
 import com.powsybl.sc.extensions.FrequencyType;
 import com.powsybl.sc.extensions.ShortCircuitAnalysisType;
 import com.powsybl.sc.util.*;
+import com.powsybl.sc.util.ImpedanceLinearResolution.ImpedanceLinearResolutionResult;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
 
@@ -47,10 +47,8 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
         buildFaultListsFromInputs();
         List<CalculationLocation> solverLocationList = shortCircuitFaults.stream().map(ShortCircuitFault::getCalculationLocation).toList();
 
-        ImpedanceLinearResolution directResolution50 = runImpedanceLinearResolution(solverLocationList, AdmittanceType.ADM_THEVENIN, FrequencyType.FREQ_50_HZ);
-        ImpedanceLinearResolution homoResolution50 = runImpedanceLinearResolution(solverLocationList, AdmittanceType.ADM_THEVENIN_HOMOPOLAR, FrequencyType.FREQ_50_HZ);
-        ImpedanceLinearResolution directResolution20 = runImpedanceLinearResolution(solverLocationList, AdmittanceType.ADM_THEVENIN, FrequencyType.FREQ_20_HZ);
-        ImpedanceLinearResolution homoResolution20 = runImpedanceLinearResolution(solverLocationList, AdmittanceType.ADM_THEVENIN_HOMOPOLAR, FrequencyType.FREQ_20_HZ);
+        SequenceResolutions resolutions50Hz = runSequenceResolutions(solverLocationList, FrequencyType.FREQ_50_HZ);
+        SequenceResolutions resolutions20Hz = runSequenceResolutions(solverLocationList, FrequencyType.FREQ_20_HZ);
 
         //Build the ShortCircuit results using the linear resolution computation results
         resultsPerFault.clear();
@@ -58,24 +56,27 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                                                                 ShortCircuitFault.ShortCircuitType.BIPHASED,
                                                                 ShortCircuitFault.ShortCircuitType.BIPHASED_GROUND,
                                                                 ShortCircuitFault.ShortCircuitType.BIPHASED_COMMON_SUPPORT)) {
-            processAdmittanceLinearResolutionResults(lfNetwork, directResolution50, homoResolution50, directResolution20, homoResolution20, type);
+            processAdmittanceLinearResolutionResults(resolutions50Hz, resolutions20Hz, type);
         }
     }
 
-    public void processAdmittanceLinearResolutionResults(LfNetwork lfNetwork, ImpedanceLinearResolution directResolution50,
-                                                         ImpedanceLinearResolution homoResolution50,
-                                                         ImpedanceLinearResolution directResolution20,
-                                                         ImpedanceLinearResolution homoResolution20,
-                                                         ShortCircuitFault.ShortCircuitType shortCircuitType) {
+    private record SequenceResolutions(ImpedanceLinearResolution direct, ImpedanceLinearResolution homopolar) {
+    }
 
-        for (Map.Entry<LfBus, ImpedanceLinearResolution.ImpedanceLinearResolutionResult> entry
-                : directResolution50.results.entrySet()) {
+    private SequenceResolutions runSequenceResolutions(List<CalculationLocation> calculationLocations, FrequencyType frequencyType) {
+        return new SequenceResolutions(
+                runImpedanceLinearResolution(calculationLocations, AdmittanceType.ADM_THEVENIN, frequencyType),
+                runImpedanceLinearResolution(calculationLocations, AdmittanceType.ADM_THEVENIN_HOMOPOLAR, frequencyType));
+    }
+
+    private void processAdmittanceLinearResolutionResults(SequenceResolutions resolutions50Hz, SequenceResolutions resolutions20Hz,
+                                                          ShortCircuitFault.ShortCircuitType shortCircuitType) {
+
+        for (Map.Entry<LfBus, ImpedanceLinearResolutionResult> entry : resolutions50Hz.direct().results.entrySet()) {
 
             LfBus lfBus = entry.getKey();
-            ImpedanceLinearResolution.ImpedanceLinearResolutionResult directResult = entry.getValue();
-
-            ImpedanceLinearResolution.ImpedanceLinearResolutionResult homopolarResult =
-                    homoResolution50.getResult(lfBus);
+            ImpedanceLinearResolutionResult directResult = entry.getValue();
+            ImpedanceLinearResolutionResult homopolarResult = resolutions50Hz.homopolar().getResult(lfBus);
             LfBus lfBus1 = directResult.getBus();
 
             List<ShortCircuitFault> matchingFaultsAtBus1 = new ArrayList<>(); //We build a list of all faults with bus1 matching with bus1 of ImpedanceLinearResolutionResult
@@ -89,8 +90,8 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
             Complex v1dInit = directResult.getEth();
             Complex zdf = directResult.getZthEq();
             Complex zof = homopolarResult.getZthEq();
-            Complex zdf20hz = directResolution20.getResult(lfBus).getZthEq();
-            Complex zof20hz = homoResolution20.getResult(lfBus).getZthEq();
+            Complex zdf20hz = resolutions20Hz.direct().getResult(lfBus).getZthEq();
+            Complex zof20hz = resolutions20Hz.homopolar().getResult(lfBus).getZthEq();
 
             for (ShortCircuitFault scf : matchingFaultsAtBus1) {
 
@@ -129,7 +130,7 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
 
                     res = buildUnbalancedResult(id, io, ii, zdf, zof, zdf20hz, zof20hz,
                             directResult, homopolarResult,
-                            scf, lfBus1, v1dInit, lfNetwork);
+                            scf, lfBus1, v1dInit);
                     // feeders are updated only if voltageUpdate is made. TODO : see if update of homopolar feeders are to be updated
                     res.updateFeedersResult(shortCircuitParameters, openShortCircuitParameters);
                     resultsPerFault.put(scf, res);
@@ -179,7 +180,7 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                                     zdf, zof, zdf20hz, zof20hz,
                                     directResult, homopolarResult,
                                     scf,
-                                    lfBus1, v1dInit, lfNetwork,
+                                    lfBus1, v1dInit,
                                     lfBus2, v2dInit, biphasedDirectResult, biphasedHomopolarResult);
                             // feeders are updated only if voltageUpdate is made. TODO : see if update of homopolar feeders are to be updated
                             res.updateFeedersResult(shortCircuitParameters, openShortCircuitParameters);
@@ -194,12 +195,11 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
         }
     }
 
-    public ShortCircuitResult buildUnbalancedResult(Complex id, Complex io, Complex ii, Complex zdf, Complex zof,
-                                                    Complex zdf20hz, Complex zof20hz,
-                                                    ImpedanceLinearResolution.ImpedanceLinearResolutionResult directResult50,
-                                                    ImpedanceLinearResolution.ImpedanceLinearResolutionResult homopolarResult50,
-                                                    ShortCircuitFault scf, LfBus lfBus1, Complex v1dInit,
-                                                    LfNetwork lfNetwork) {
+    private ShortCircuitResult buildUnbalancedResult(Complex id, Complex io, Complex ii, Complex zdf, Complex zof,
+                                                     Complex zdf20hz, Complex zof20hz,
+                                                     ImpedanceLinearResolutionResult directResult50,
+                                                     ImpedanceLinearResolutionResult homopolarResult50,
+                                                     ShortCircuitFault scf, LfBus lfBus1, Complex v1dInit) {
         //get the voltage vectors
         // Vo :
         // [vox]      [ rof  -xof ]   [ iox ]
@@ -256,16 +256,16 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
         return res;
     }
 
-    public ShortCircuitResult buildUnbalancedCommunSuppportResult(Complex id, Complex io, Complex ii, Complex i2d, Complex i2o, Complex i2i,
-                                                                  Complex dvd, Complex dvo, Complex dvi, Complex dv2d, Complex dv2o, Complex dv2i, Complex zdf, Complex zof,
-                                                                  Complex zdf20hz, Complex zof20hz,
-                                                                  ImpedanceLinearResolution.ImpedanceLinearResolutionResult directResult,
-                                                                  ImpedanceLinearResolution.ImpedanceLinearResolutionResult homopolarResult,
-                                                                  ShortCircuitFault scf,
-                                                                  LfBus lfBus1, Complex v1dInit, LfNetwork lfNetwork,
-                                                                  LfBus lfBus2, Complex v2dInit,
-                                                                  TwoBusImpedanceLinearResolutionResult biphasedDirectResult,
-                                                                  TwoBusImpedanceLinearResolutionResult biphasedHomopolarResult) {
+    private ShortCircuitResult buildUnbalancedCommunSuppportResult(Complex id, Complex io, Complex ii, Complex i2d, Complex i2o, Complex i2i,
+                                                                   Complex dvd, Complex dvo, Complex dvi, Complex dv2d, Complex dv2o, Complex dv2i, Complex zdf, Complex zof,
+                                                                   Complex zdf20hz, Complex zof20hz,
+                                                                   ImpedanceLinearResolutionResult directResult,
+                                                                   ImpedanceLinearResolutionResult homopolarResult,
+                                                                   ShortCircuitFault scf,
+                                                                   LfBus lfBus1, Complex v1dInit,
+                                                                   LfBus lfBus2, Complex v2dInit,
+                                                                   TwoBusImpedanceLinearResolutionResult biphasedDirectResult,
+                                                                   TwoBusImpedanceLinearResolutionResult biphasedHomopolarResult) {
 
         //record the results
         FeedersAtNetwork equationSystemFeedersDirect = directResult.getEqSysFeeders();

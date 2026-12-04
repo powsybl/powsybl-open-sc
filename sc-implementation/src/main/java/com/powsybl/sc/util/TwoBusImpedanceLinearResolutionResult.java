@@ -14,22 +14,15 @@ public class TwoBusImpedanceLinearResolutionResult {
 
     private final Complex v2;
 
-    private final Complex z22; //additional impedance matrix terms to keep as they are needed for biphased common support faults
-    private final Complex z21;
-    private final Complex z12;
+    private final ImpedanceLinearResolution.ImpedanceUpperTriangle zT; //additional impedance matrix terms to keep as they are needed for biphased common support faults
 
     private Map<Integer, Complex> bus2ToZknf;
 
     TwoBusImpedanceLinearResolutionResult(LfBus bus2, Complex v2, ImpedanceLinearResolution.ImpedanceUpperTriangle zT, int numBus2Fault) {
         this.bus2 = bus2;
-
         this.numBus2Fault = numBus2Fault;
-
         this.v2 = v2;
-
-        this.z22 = zT.z22();
-        this.z21 = zT.z21();
-        this.z12 = zT.z12();
+        this.zT = zT;
     }
 
     public void updateWithVoltagesdelta2(AdmittanceMatrix y, DenseMatrix dEn) {
@@ -41,15 +34,15 @@ public class TwoBusImpedanceLinearResolutionResult {
     }
 
     public Complex getZ12() {
-        return z12;
+        return zT.z12();
     }
 
     public Complex getZ21() {
-        return z21;
+        return zT.z21();
     }
 
     public Complex getZ22() {
-        return z22;
+        return zT.z22();
     }
 
     public Complex getV2() {
