@@ -213,6 +213,14 @@ public abstract class AbstractShortCircuitEngine {
         return shortCircuitParameters;
     }
 
+    protected LfBus getLfBus(String busId) {
+        LfBus lfBus = lfNetwork.getBusById(busId);
+        if (lfBus == null) {
+            throw new IllegalStateException("Bus not found: " + busId);
+        }
+        return lfBus;
+    }
+
     protected ImpedanceLinearResolution runImpedanceLinearResolution(List<CalculationLocation> calculationLocations,
                                                                      AdmittanceType admittanceType,
                                                                      FrequencyType frequencyType) {
