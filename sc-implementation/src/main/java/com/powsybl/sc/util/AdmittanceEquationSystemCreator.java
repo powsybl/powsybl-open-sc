@@ -107,7 +107,6 @@ public final class AdmittanceEquationSystemCreator {
                               FrequencyType frequencyType) {
         for (LfBus bus : lfNetwork.getBuses()) {
             Complex v = initialVoltages.get(bus.getNum());
-            boolean isBusPv = bus.isVoltageControlled();
 
             // Total shunt at bus to be integrated in the admittance matrix is calculated summing:
             // 1. shunts representing shunt components
@@ -117,7 +116,6 @@ public final class AdmittanceEquationSystemCreator {
             Complex y = switch (admittanceType) {
                 case ADM_THEVENIN -> computeAdmForAdmThevenin(v, bus);
                 case ADM_THEVENIN_HOMOPOLAR -> computeAdmForGenerators(bus);
-                default -> Complex.ZERO;
             };
 
             // coef to adapt reactance if freq is not 50Hz
