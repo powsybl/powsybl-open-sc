@@ -42,12 +42,14 @@ public class ShortCircuitResult {
 
     private final ShortCircuitNorm norm;
 
+    private final Complex zd; // equivalent direct impedance
+    private final Complex zi; // equivalent inverse impedance
+    private final Complex zh; // equivalent homopolar impedance
     private final Complex zd20hz;
     private final Complex zh20hz;
 
     private final Complex eth;
 
-    private final FortescueValue zFortescue;
     private final FortescueValue iFortescue; //fortescue vector of currents
     private final FortescueValue vFortescue; //fortescue vector of voltages
 
@@ -76,7 +78,9 @@ public class ShortCircuitResult {
         this.shortCircuitFault = shortCircuitFault;
         this.norm = norm;
 
-        this.zFortescue = new FortescueValue(zth.abs(), zth.getArgument());
+        this.zd = zth;
+        this.zi = Complex.ZERO;
+        this.zh = Complex.ZERO;
         this.zd20hz = zth20hz;
         this.zh20hz = Complex.ZERO;
 
@@ -102,7 +106,9 @@ public class ShortCircuitResult {
         this.shortCircuitFault = shortCircuitFault;
         this.norm = norm;
 
-        this.zFortescue = new FortescueValue(zd.abs(), zd.getArgument(), zi.abs(), zi.getArgument(), zo.abs(), zo.getArgument());
+        this.zd = zd;
+        this.zi = zi;
+        this.zh = zo;
         this.zd20hz = zth20hz;
         this.zh20hz = zoth20hz;
 
@@ -137,7 +143,7 @@ public class ShortCircuitResult {
     }
 
     public Complex getZd() {
-        return ComplexUtils.polar2Complex(zFortescue.getPositiveMagnitude(), zFortescue.getPositiveAngle());
+        return zd;
     }
 
     public Complex getEth() {
@@ -145,7 +151,7 @@ public class ShortCircuitResult {
     }
 
     public Complex getZh() {
-        return ComplexUtils.polar2Complex(zFortescue.getZeroMagnitude(), zFortescue.getZeroAngle());
+        return zh;
     }
 
     public Complex getZd20hz() {

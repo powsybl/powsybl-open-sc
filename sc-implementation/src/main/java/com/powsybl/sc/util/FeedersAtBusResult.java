@@ -12,7 +12,7 @@ import org.apache.commons.math3.complex.Complex;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.powsybl.sc.extensions.ShortCircuitConstants.IMPEDANCE_EPSILON_PU;
+import static com.powsybl.sc.extensions.ShortCircuitConstants.ADMITTANCE_EPSILON_PU;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
@@ -51,7 +51,7 @@ public class FeedersAtBusResult {
             ySum = ySum.add(feederResult.getFeeder().getAdmittance());
         }
 
-        if (ySum.abs() > IMPEDANCE_EPSILON_PU) {
+        if (ySum.abs() > ADMITTANCE_EPSILON_PU) {
             for (FeederResult feederResult : busFeedersResult) {
                 if (feederResult.getFeeder().getFeederType() == Feeder.FeederType.BRANCH) {
                     continue; // Skip branch feeders as their contributions have already been computed
