@@ -47,6 +47,13 @@ The fault is modelled on phase c, so the three sequence currents only differ by 
 
 In both cases, $c$ is the voltage factor of the norm and $I_{base} = \frac{S_B}{\sqrt{3} U_{nom}}$ (in kA).
 
+## Short-circuit power
+
+Short-circuit power is computed from fault current using:
+$$
+P_k = \sqrt{3} \cdot U_{nom} \cdot I''_k  
+$$
+
 ## Post-fault voltages
 
 When `withVoltageResult` is `true`, the voltage variation of every bus $k$ is computed for each sequence:
