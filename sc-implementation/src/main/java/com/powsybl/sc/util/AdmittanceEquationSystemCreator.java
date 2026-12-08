@@ -97,11 +97,6 @@ public final class AdmittanceEquationSystemCreator {
         }
     }
 
-    private static double getBfromShunt(LfBus bus) {
-        List<Feeder> feederList = new ArrayList<>();
-        return getBfromShuntAndUpdateFeederList(bus, feederList);
-    }
-
     private static double getBfromShuntAndUpdateFeederList(LfBus bus, List<Feeder> feederList) {
         LfShunt shunt = bus.getShunt().orElse(null);
         double tmpB = 0.;
@@ -206,7 +201,6 @@ public final class AdmittanceEquationSystemCreator {
 
         for (LfBus bus : lfNetwork.getBuses()) {
             Complex v = initialVoltages.get(bus.getNum());
-            boolean isBusPv = bus.isVoltageControlled();
 
             // Total shunt at bus to be integrated in the admittance matrix is calculated summing:
             // 1. shunts representing shunt components
