@@ -269,7 +269,7 @@ class ShortCircuitParametersTest {
      * Bus "B5" is unknown so innerZOne: "B1" and "B3"
      * */
     @Test
-    void unknowBusInInnerZoneBusIdsIgnored() {
+    void unknownBusInInnerZoneBusIdsIgnored() {
         Network n4nWithGenerators = create4nShuntsNetworkWithMoreGenerators();
         LoadFlow.run(n4nWithGenerators, loadFlowParameters);
         scp.getExtension(OpenShortCircuitParameters.class)
@@ -285,15 +285,15 @@ class ShortCircuitParametersTest {
     }
 
     @Test
-    void throwErrorForNoneValidInnerBusIds() {
+    void noneValidInnerBusIdsIsConsideredAsEmptyInnerZone() {
         Network n4nWithGenerators = create4nShuntsNetworkWithMoreGenerators();
         scp.getExtension(OpenShortCircuitParameters.class)
                 .setInnerZoneBusIds(List.of("B5", "B6"));
+        List<FaultResult> frs = run(n4nWithGenerators, scp);
 
-        PowsyblException error = assertThrows(PowsyblException.class, () -> run(n4nWithGenerators, scp));
-
-        assertTrue(error.getMessage().contains("B5"));
-        assertTrue(error.getMessage().contains("B6"));
+        assertEquals(4, frs.size());
+        assertMagnitudeCurrents(frs, 11372.7627, 11049.2148, 11570.4268, 10883.417);
+        assertBusVoltages(frs, 10.3602247, 0.0, 8.68918419, 18.8513908);
     }
 
     /**

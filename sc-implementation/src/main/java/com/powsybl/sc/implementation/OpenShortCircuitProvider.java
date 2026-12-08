@@ -9,7 +9,6 @@ package com.powsybl.sc.implementation;
 
 import com.google.auto.service.AutoService;
 import com.google.common.base.Stopwatch;
-import com.powsybl.commons.PowsyblException;
 import com.powsybl.computation.ComputationManager;
 import com.powsybl.contingency.violations.LimitViolation;
 import com.powsybl.iidm.network.Branch;
@@ -406,9 +405,6 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
 
         if (invalidBusIds.isEmpty()) {
             return;
-        }
-        if (validBusIds.isEmpty()) {
-            throw new PowsyblException("None of the inner zone buses exist in the network: " + invalidBusIds);
         }
         LOGGER.warn("Inner zone buses {} not found in the network, they are ignored", invalidBusIds);
         openScParameters.setInnerZoneBusIds(validBusIds);
