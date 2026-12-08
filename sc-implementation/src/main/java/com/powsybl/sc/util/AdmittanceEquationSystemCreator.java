@@ -8,9 +8,6 @@
 package com.powsybl.sc.util;
 
 import com.powsybl.iidm.network.Network;
-import com.powsybl.openloadflow.ac.AcLoadFlowContext;
-import com.powsybl.openloadflow.ac.AcLoadFlowParameters;
-import com.powsybl.openloadflow.ac.AcloadFlowEngine;
 import com.powsybl.openloadflow.equations.EquationSystem;
 import com.powsybl.openloadflow.equations.VariableSet;
 import com.powsybl.openloadflow.network.*;
@@ -62,18 +59,8 @@ public final class AdmittanceEquationSystemCreator {
         VariableSet<VariableType> variableSet = new VariableSet<>();
         EquationSystem<VariableType, EquationType> equationSystem = new EquationSystem<>(EquationType.class, lfNetwork, variableSet);
 
-        if (admittanceType == AdmittanceType.ADM_ADMIT) {
-            AcLoadFlowParameters acLoadFlowParameters = getAcLfParametersFromOpenScParameters(openScParameters);
-            try (AcLoadFlowContext context = new AcLoadFlowContext(lfNetwork, acLoadFlowParameters)) {
-                new AcloadFlowEngine(context)
-                        .run();
-            }
-        }
-
         createBranches(variableSet, equationSystem, frequencyType);
-        if (admittanceType != AdmittanceType.ADM_INJ) { //shunts created in the admittance matrix are only those that really exist in the network
-            createShunts(variableSet, equationSystem, frequencyType);
-        }
+        createShunts(variableSet, equationSystem, frequencyType);
 
         return equationSystem;
     }
@@ -96,7 +83,7 @@ public final class AdmittanceEquationSystemCreator {
 
     //Equations are created based on the branches connections
     private void createImpedantBranch(VariableSet<VariableType> variableSet, EquationSystem<VariableType, EquationType> equationSystem,
-                                             LfBranch branch, FrequencyType frequencyType) {
+                                      LfBranch branch, FrequencyType frequencyType) {
         LfBus bus1 = branch.getBus1();
         LfBus bus2 = branch.getBus2();
         if (bus1 != null && bus2 != null) {
@@ -128,8 +115,6 @@ public final class AdmittanceEquationSystemCreator {
             // 3. shunts representing generating units
 
             Complex y = switch (admittanceType) {
-                case ADM_SHUNT -> computeAdmForAdmShunt(shortCircuitParameters, bus);
-                case ADM_ADMIT -> computeAdmForAdmAdmit(v, shortCircuitParameters, isBusPv, bus);
                 case ADM_THEVENIN -> computeAdmForAdmThevenin(v, bus);
                 case ADM_THEVENIN_HOMOPOLAR -> computeAdmForGenerators(bus);
                 default -> Complex.ZERO;
@@ -152,40 +137,6 @@ public final class AdmittanceEquationSystemCreator {
                         .addTerm(new AdmittanceEquationTermShunt(y.getReal(), y.getImaginary(), bus, variableSet, false));
             }
         }
-    }
-
-    private static Complex computeAdmForAdmShunt(ShortCircuitParameters parameters, LfBus bus) {
-        Complex y = Complex.ZERO;
-
-        if (parameters.isWithShuntCompensators()) {
-            y = getAdmittanceFromShunts(bus); // Handling shunts that physically exist
-        }
-
-        return y;
-    }
-
-    private static Complex computeAdmForAdmAdmit(Complex v, ShortCircuitParameters parameters, boolean isBusPv, LfBus bus) {
-        Complex y = Complex.ZERO;
-
-        if (parameters.isWithShuntCompensators()) {
-            y = getAdmittanceFromShunts(bus); // Handling shunts that physically exist
-        }
-
-        Complex yLoadEq = InjectionAdmittances.getLoadsAdmittance(bus, v);
-
-        // Handling transformation of generators into equivalent shunts
-        // Warning !!! : evaluation of power injections mandatory
-        double gGenEq = -bus.getP().eval() / (v.abs() * v.abs()) - yLoadEq.getReal(); // full nodal P injection without the load
-
-        Complex yGenEq;
-        if (isBusPv) {
-            // full nodal Q injection without the load
-            yGenEq = new Complex(gGenEq, bus.getQ().eval() / (v.abs() * v.abs()) + yLoadEq.getImaginary());
-        } else {
-            yGenEq = new Complex(gGenEq, bus.getGenerationTargetQ() / (v.abs() * v.abs()));
-        }
-
-        return y.add(yLoadEq).add(yGenEq);
     }
 
     private Complex computeAdmForAdmThevenin(Complex v, LfBus bus) {

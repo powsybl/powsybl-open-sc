@@ -407,9 +407,6 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
         if (invalidBusIds.isEmpty()) {
             return;
         }
-        if (validBusIds.isEmpty()) {
-            throw new PowsyblException("None of the inner zone buses exist in the network: " + invalidBusIds);
-        }
         LOGGER.warn("Inner zone buses {} not found in the network, they are ignored", invalidBusIds);
         openScParameters.setInnerZoneBusIds(validBusIds);
     }
