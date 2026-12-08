@@ -36,7 +36,6 @@ class ShortCircuitParametersTest {
 
     private static final double DELTA_I_A = 1e-2;
     private static final double DELTA_V = 1e-5;
-    private static final String BUS_VOLTAGE_RESULT_ID = "VL_2_0";
 
     private static final List<Fault> BUS_FAULTS_4N = List.of(
             new BusFault("F1", "B1"),
@@ -63,8 +62,8 @@ class ShortCircuitParametersTest {
         scp.setWithLoads(false);
         List<FaultResult> frs = run(create4nShunts(NetworkFactory.findDefault()), scp);
 
-        assertMagnitudeCurrents(frs, 2949.84546, 3119.4812, 2954.60254, 2837.94067);
-        assertBusVoltages(frs, 5.87773705, 0.0, 5.55469227, 9.46258354);
+        assertMagnitudeCurrent(frs, 2949.84546, 3119.4812, 2954.60254, 2837.94067);
+        assertBus2Voltage(frs, 5.87773705, 0.0, 5.55469227, 9.46258354);
     }
 
     @Test
@@ -72,8 +71,8 @@ class ShortCircuitParametersTest {
         scp.getExtension(OpenShortCircuitParameters.class).setWithCapacities(true);
         List<FaultResult> frs = run(create4nShuntsNetworkWithLossyLine(), scp);
 
-        assertMagnitudeCurrents(frs, 3618.10645, 3824.44263, 3659.74683, 3481.50415);
-        assertBusVoltages(frs, 6.56107378, 0.0, 5.71924686, 10.46735);
+        assertMagnitudeCurrent(frs, 3618.10645, 3824.44263, 3659.74683, 3481.50415);
+        assertBus2Voltage(frs, 6.56107378, 0.0, 5.71924686, 10.46735);
     }
 
     @Test
@@ -81,8 +80,8 @@ class ShortCircuitParametersTest {
         scp.getExtension(OpenShortCircuitParameters.class).setWithCapacities(false);
         List<FaultResult> frs = run(create4nShuntsNetworkWithLossyLine(), scp);
 
-        assertMagnitudeCurrents(frs, 3543.02051, 3747.56567, 3590.66821, 3411.61499);
-        assertBusVoltages(frs, 6.56107378, 0.0, 5.63112307, 10.4006405);
+        assertMagnitudeCurrent(frs, 3543.02051, 3747.56567, 3590.66821, 3411.61499);
+        assertBus2Voltage(frs, 6.56107378, 0.0, 5.63112307, 10.4006405);
     }
 
     @Test
@@ -90,8 +89,8 @@ class ShortCircuitParametersTest {
         scp.getExtension(OpenShortCircuitParameters.class).setWithResistances(true);
         List<FaultResult> frs = run(create4nShuntsNetworkWithLossyLine(), scp);
 
-        assertMagnitudeCurrents(frs, 3618.10645, 3824.44263, 3659.74683, 3481.50415);
-        assertBusVoltages(frs, 6.56107378, 0.0, 5.71924686, 10.46735);
+        assertMagnitudeCurrent(frs, 3618.10645, 3824.44263, 3659.74683, 3481.50415);
+        assertBus2Voltage(frs, 6.56107378, 0.0, 5.71924686, 10.46735);
     }
 
     @Test
@@ -99,8 +98,8 @@ class ShortCircuitParametersTest {
         scp.getExtension(OpenShortCircuitParameters.class).setWithResistances(false);
         List<FaultResult> frs = run(create4nShuntsNetworkWithLossyLine(), scp);
 
-        assertMagnitudeCurrents(frs, 3619.93359, 3824.12598, 3665.83569, 3481.27563);
-        assertBusVoltages(frs, 6.46059752, 0.0, 5.60450268, 10.4660444);
+        assertMagnitudeCurrent(frs, 3619.93359, 3824.12598, 3665.83569, 3481.27563);
+        assertBus2Voltage(frs, 6.46059752, 0.0, 5.60450268, 10.4660444);
     }
 
     @Test
@@ -117,7 +116,7 @@ class ShortCircuitParametersTest {
                 .setLoadFlowParameters(loadFlowParameters);
         List<FaultResult> frs = run(n4nLossyLine, scp);
 
-        assertMagnitudeCurrents(frs, 2684.06998, 2886.75134, 2690.00646, 2579.44128);
+        assertMagnitudeCurrent(frs, 2684.06998, 2886.75134, 2690.00646, 2579.44128);
     }
 
     /**
@@ -129,8 +128,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(4, frs.size());
         assertEquals(4, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 11372.7627, 11049.2148, 11570.4268, 10883.417);
-        assertBusVoltages(frs, 10.3602247, 0.0, 8.68918419, 18.8513908);
+        assertMagnitudeCurrent(frs, 11372.7627, 11049.2148, 11570.4268, 10883.417);
+        assertBus2Voltage(frs, 10.3602247, 0.0, 8.68918419, 18.8513908);
     }
 
     /**
@@ -146,8 +145,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(2, frs.size());
         assertEquals(2, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 11049.2148, 11570.4268);
-        assertBusVoltages(frs, 0.0, 8.68918419);
+        assertMagnitudeCurrent(frs, 11049.2148, 11570.4268);
+        assertBus2Voltage(frs, 0.0, 8.68918419);
     }
 
     @Test
@@ -167,8 +166,8 @@ class ShortCircuitParametersTest {
         assertEquals(1, frs.size());
         assertEquals("F3", frs.getFirst().getFault().getId());
         assertEquals(2, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 11000.14746);
-        assertBusVoltages(frs, 6.81707478);
+        assertMagnitudeCurrent(frs, 11000.14746);
+        assertBus2Voltage(frs, 6.81707478);
     }
 
     /**
@@ -187,8 +186,8 @@ class ShortCircuitParametersTest {
         List<FaultResult> frs = run(n4nWithGenerators, scp);
 
         assertEquals(2, frs.size());
-        assertMagnitudeCurrents(frs, 11049.2148, 11570.4268);
-        assertBusVoltages(frs, 0.0, 8.68918419);
+        assertMagnitudeCurrent(frs, 11049.2148, 11570.4268);
+        assertBus2Voltage(frs, 0.0, 8.68918419);
     }
 
     /**
@@ -223,8 +222,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(2, frs.size());
         assertEquals(2, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 11049.2148, 11570.4268);
-        assertBusVoltages(frs, 0.0, 8.68918419);
+        assertMagnitudeCurrent(frs, 11049.2148, 11570.4268);
+        assertBus2Voltage(frs, 0.0, 8.68918419);
     }
 
     /**
@@ -242,8 +241,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(2, frs.size());
         assertEquals(2, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 5850.84082, 6142.35938);
-        assertBusVoltages(frs, 0.0, 3.55381966);
+        assertMagnitudeCurrent(frs, 5850.84082, 6142.35938);
+        assertBus2Voltage(frs, 0.0, 3.55381966);
     }
 
     /**
@@ -261,8 +260,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(2, frs.size());
         assertEquals(2, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 8737.08594, 8684.00879);
-        assertBusVoltages(frs, 0.0, 8.68918419);
+        assertMagnitudeCurrent(frs, 8737.08594, 8684.00879);
+        assertBus2Voltage(frs, 0.0, 8.68918419);
     }
 
     /**
@@ -280,8 +279,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(2, frs.size());
         assertEquals(2, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 11049.2148, 11570.4268);
-        assertBusVoltages(frs, 0.0, 8.68918419);
+        assertMagnitudeCurrent(frs, 11049.2148, 11570.4268);
+        assertBus2Voltage(frs, 0.0, 8.68918419);
     }
 
     @Test
@@ -292,8 +291,8 @@ class ShortCircuitParametersTest {
         List<FaultResult> frs = run(n4nWithGenerators, scp);
 
         assertEquals(4, frs.size());
-        assertMagnitudeCurrents(frs, 11372.7627, 11049.2148, 11570.4268, 10883.417);
-        assertBusVoltages(frs, 10.3602247, 0.0, 8.68918419, 18.8513908);
+        assertMagnitudeCurrent(frs, 11372.7627, 11049.2148, 11570.4268, 10883.417);
+        assertBus2Voltage(frs, 10.3602247, 0.0, 8.68918419, 18.8513908);
     }
 
     /**
@@ -311,8 +310,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(2, frs.size());
         assertEquals(2, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 11049.2148, 11570.4268);
-        assertBusVoltages(frs, 0.0, 8.68918419);
+        assertMagnitudeCurrent(frs, 11049.2148, 11570.4268);
+        assertBus2Voltage(frs, 0.0, 8.68918419);
     }
 
     /**
@@ -330,8 +329,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(2, frs.size());
         assertEquals(2, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 6397.60498, 6477.34131);
-        assertBusVoltages(frs, 0.0, 5.57590151);
+        assertMagnitudeCurrent(frs, 6397.60498, 6477.34131);
+        assertBus2Voltage(frs, 0.0, 5.57590151);
     }
 
     /**
@@ -349,8 +348,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(2, frs.size());
         assertEquals(2, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 8730.9502, 9104.2627);
-        assertBusVoltages(frs, 0.0, 6.55653477);
+        assertMagnitudeCurrent(frs, 8730.9502, 9104.2627);
+        assertBus2Voltage(frs, 0.0, 6.55653477);
     }
 
     /**
@@ -370,8 +369,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(2, frs.size());
         assertEquals(2, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 6287.43311, 6218.13379);
-        assertBusVoltages(frs, 0.0, 6.55653477);
+        assertMagnitudeCurrent(frs, 6287.43311, 6218.13379);
+        assertBus2Voltage(frs, 0.0, 6.55653477);
     }
 
     @Test
@@ -386,8 +385,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(2, frs.size());
         assertEquals(2, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 8737.08594, 8684.00879);
-        assertBusVoltages(frs, 0.0, 8.68918419);
+        assertMagnitudeCurrent(frs, 8737.08594, 8684.00879);
+        assertBus2Voltage(frs, 0.0, 8.68918419);
     }
 
     /**
@@ -404,8 +403,8 @@ class ShortCircuitParametersTest {
 
         assertEquals(4, frs.size());
         assertEquals(4, frs.getFirst().getShortCircuitBusResults().size());
-        assertMagnitudeCurrents(frs, 3547.16528, 3747.61084, 3592.37964, 3411.64258);
-        assertBusVoltages(frs, 6.46059752, 0.0, 5.57590151, 10.4008541);
+        assertMagnitudeCurrent(frs, 3547.16528, 3747.61084, 3592.37964, 3411.64258);
+        assertBus2Voltage(frs, 6.46059752, 0.0, 5.57590151, 10.4008541);
     }
 
     @Test
@@ -417,8 +416,8 @@ class ShortCircuitParametersTest {
         List<FaultResult> frs = run(n4nWithGenerators, scp);
 
         assertEquals(4, frs.size());
-        assertMagnitudeCurrents(frs, 11372.7627, 11049.2148, 11570.4268, 10883.417);
-        assertBusVoltages(frs, 10.3602247, 0.0, 8.68918419, 18.8513908);
+        assertMagnitudeCurrent(frs, 11372.7627, 11049.2148, 11570.4268, 10883.417);
+        assertBus2Voltage(frs, 10.3602247, 0.0, 8.68918419, 18.8513908);
     }
 
     /**
@@ -466,20 +465,21 @@ class ShortCircuitParametersTest {
                 .getFaultResults();
     }
 
-    private static void assertMagnitudeCurrents(List<FaultResult> faultResults, double... expected) {
+    private static void assertMagnitudeCurrent(List<FaultResult> faultResults, double... expected) {
         for (int i = 0; i < expected.length; i++) {
             MagnitudeFaultResult result = (MagnitudeFaultResult) faultResults.get(i);
             assertEquals(expected[i], result.getCurrent(), DELTA_I_A, "Current for fault " + result.getFault().getId());
         }
     }
 
-    private static void assertBusVoltages(List<FaultResult> faultResults, double... expected) {
+    private static void assertBus2Voltage(List<FaultResult> faultResults, double... expected) {
+        String busVoltageResultId = "VL_2_0";
         for (int i = 0; i < expected.length; i++) {
             FaultResult faultResult = faultResults.get(i);
             MagnitudeShortCircuitBusResults busResult = (MagnitudeShortCircuitBusResults) faultResult.getShortCircuitBusResults().stream()
-                    .filter(result -> BUS_VOLTAGE_RESULT_ID.equals(result.getBusId()))
+                    .filter(result -> busVoltageResultId.equals(result.getBusId()))
                     .findFirst()
-                    .orElseThrow(() -> new AssertionError("No voltage result for bus " + BUS_VOLTAGE_RESULT_ID
+                    .orElseThrow(() -> new AssertionError("No voltage result for bus " + busVoltageResultId
                             + " in fault " + faultResult.getFault().getId()));
             assertEquals(expected[i], busResult.getVoltage(), DELTA_V, "Bus voltage for fault " + faultResult.getFault().getId());
         }
