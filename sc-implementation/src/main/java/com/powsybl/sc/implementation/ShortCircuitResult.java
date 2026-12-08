@@ -73,6 +73,8 @@ public class ShortCircuitResult {
 
     private final ShortCircuitFault shortCircuitFault;
 
+    private final Complex zCommonSupport; // null except for BIPHASED_COMMON_SUPPORT
+
     public ShortCircuitResult(ShortCircuitFault shortCircuitFault, LfBus lfBus,
                               Complex id, Complex zth, Complex eth, Complex dv,
                               FeedersAtNetwork eqSysFeeders, ShortCircuitNorm norm, Complex zth20hz) {
@@ -94,15 +96,17 @@ public class ShortCircuitResult {
 
         Complex vd = eth.add(dv);
         this.vFortescue = new FortescueValue(vd.abs(), vd.getArgument());
-        timeConstant = computeTimeConstant();
-        isVoltageProfileUpdated = false;
+        this.zCommonSupport = null;
+        this.timeConstant = computeTimeConstant();
+        this.isVoltageProfileUpdated = false;
     }
 
     public ShortCircuitResult(ShortCircuitFault shortCircuitFault, LfBus lfBus,
                               Complex id, Complex io, Complex ii,
                               Complex zd, Complex zo, Complex zi,
                               Complex vdInit, Complex dv, Complex dvo, Complex dvi,
-                              FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm, Complex zth20hz, Complex zoth20hz) {
+                              FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm,
+                              Complex zth20hz, Complex zoth20hz, Complex zCommonSupport) {
         // Called for an unbalanced short circuit calculation with no common support
         this.lfBus = lfBus;
         this.eqSysFeedersDirect = eqSysFeedersDirect;
@@ -126,9 +130,19 @@ public class ShortCircuitResult {
 
         this.vFortescue = new FortescueValue(vd.abs(), vh.abs(), vi.abs(), vd.getArgument(), vh.getArgument(), vi.getArgument());
 
-        timeConstant = computeTimeConstant();
-        isVoltageProfileUpdated = false;
+        this.zCommonSupport = zCommonSupport;
+        this.timeConstant = computeTimeConstant();
+        this.isVoltageProfileUpdated = false;
+    }
 
+    public ShortCircuitResult(ShortCircuitFault shortCircuitFault, LfBus lfBus,
+                              Complex id, Complex io, Complex ii,
+                              Complex zd, Complex zo, Complex zi,
+                              Complex vdInit, Complex dv, Complex dvo, Complex dvi,
+                              FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm,
+                              Complex zth20hz, Complex zoth20hz) {
+        this(shortCircuitFault, lfBus, id, io, ii, zd, zo, zi, vdInit, dv, dvo, dvi, eqSysFeedersDirect, eqSysFeedersHomopolar, norm,
+                zth20hz, zoth20hz, null);
     }
 
     public ShortCircuitResult(ShortCircuitFault shortCircuitFault, LfBus lfBus,
@@ -138,13 +152,13 @@ public class ShortCircuitResult {
                               FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm,
                               Complex i2d, Complex i2o, Complex i2i,
                               Complex v2dinit, Complex dv2d, Complex dv2o, Complex dv2i,
-                              LfBus lfBus2, Complex zth20hz, Complex zoth20hz) {
+                              LfBus lfBus2, Complex zth20hz, Complex zoth20hz, Complex zCommonSupport) {
         // Called for an unbalanced short circuit calculation with a common support
         this(shortCircuitFault, lfBus,
                 id, io, ii,
                 zd, zo, zi,
                 vdInit, dvd, dvo, dvi,
-                eqSysFeedersDirect, eqSysFeedersHomopolar, norm, zth20hz, zoth20hz);
+                eqSysFeedersDirect, eqSysFeedersHomopolar, norm, zth20hz, zoth20hz, zCommonSupport);
     }
 
     public Complex getZd() {
@@ -615,7 +629,7 @@ public class ShortCircuitResult {
             case MONOPHASED -> zd.add(zi).add(zh);
             case BIPHASED_GROUND -> zd.add(zi.multiply(zh).divide(zi.add(zh)));
             // fixme: how to calculate equivalent impedance for biphased_common_support?
-            case BIPHASED_COMMON_SUPPORT -> null;
+            case BIPHASED_COMMON_SUPPORT -> zCommonSupport;
         };
     }
 }
