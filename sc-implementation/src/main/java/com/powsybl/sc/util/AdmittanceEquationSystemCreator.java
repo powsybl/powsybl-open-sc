@@ -8,9 +8,6 @@
 package com.powsybl.sc.util;
 
 import com.powsybl.iidm.network.Network;
-import com.powsybl.openloadflow.ac.AcLoadFlowContext;
-import com.powsybl.openloadflow.ac.AcLoadFlowParameters;
-import com.powsybl.openloadflow.ac.AcloadFlowEngine;
 import com.powsybl.openloadflow.equations.EquationSystem;
 import com.powsybl.openloadflow.equations.VariableSet;
 import com.powsybl.openloadflow.network.*;
@@ -159,41 +156,6 @@ public final class AdmittanceEquationSystemCreator {
         return tmpY;
     }
 
-    private static Complex computeAdmForAdmShunt(ShortCircuitParameters parameters, LfBus bus) {
-        Complex y = new Complex(0.);
-
-        if (parameters.isWithShuntCompensators()) {
-            y = new Complex(0., getBfromShunt(bus)); // Handling shunts that physically exist
-        }
-
-        return y;
-    }
-
-    private static Complex computeAdmForAdmAdmit(Complex v, ShortCircuitParameters parameters, boolean isBusPv, LfBus bus) {
-        Complex y = new Complex(0.);
-
-        if (parameters.isWithShuntCompensators()) {
-            y = new Complex(0., getBfromShunt(bus)); // Handling shunts that physically exist
-        }
-
-        ScLoad scLoad = (ScLoad) bus.getProperty(ShortCircuitExtensions.PROPERTY_SHORT_CIRCUIT);
-        Complex yLoadEq = scLoad.ydEquivalent().divide(v.abs() * v.abs());
-
-        // Handling transformation of generators into equivalent shunts
-        // Warning !!! : evaluation of power injections mandatory
-        double gGenEq = -bus.getP().eval() / (v.abs() * v.abs()) - yLoadEq.getReal(); // full nodal P injection without the load
-
-        Complex yGenEq;
-        if (isBusPv) {
-            // full nodal Q injection without the load
-            yGenEq = new Complex(gGenEq, bus.getQ().eval() / (v.abs() * v.abs()) + yLoadEq.getImaginary());
-        } else {
-            yGenEq = new Complex(gGenEq, bus.getGenerationTargetQ() / (v.abs() * v.abs()));
-        }
-
-        return y.add(yLoadEq).add(yGenEq);
-    }
-
     private Complex computeAdmForAdmThevenin(Complex v, Predicate<LfBus> innerZone, LfBus bus, FeedersAtNetwork feeders) {
         Complex y = Complex.ZERO;
         Complex yLoadEq = Complex.ZERO;
@@ -244,7 +206,6 @@ public final class AdmittanceEquationSystemCreator {
 
         for (LfBus bus : lfNetwork.getBuses()) {
             Complex v = initialVoltages.get(bus.getNum());
-            boolean isBusPv = bus.isVoltageControlled();
 
             // Total shunt at bus to be integrated in the admittance matrix is calculated summing:
             // 1. shunts representing shunt components
@@ -252,8 +213,6 @@ public final class AdmittanceEquationSystemCreator {
             // 3. shunts representing generating units
 
             Complex y = switch (admittanceType) {
-                case ADM_SHUNT -> computeAdmForAdmShunt(shortCircuitParameters, bus);
-                case ADM_ADMIT -> computeAdmForAdmAdmit(v, shortCircuitParameters, isBusPv, bus);
                 case ADM_THEVENIN -> computeAdmForAdmThevenin(v, innerZone, bus, feeders);
                 case ADM_THEVENIN_HOMOPOLAR -> computeAdmForAdmTheveninHomopolar(bus, innerZone, feeders);
                 default -> new Complex(0.);
@@ -282,19 +241,8 @@ public final class AdmittanceEquationSystemCreator {
         VariableSet<VariableType> variableSet = new VariableSet<>();
         EquationSystem<VariableType, EquationType> equationSystem = new EquationSystem<>(EquationType.class, lfNetwork, variableSet);
 
-        if (admittanceType == AdmittanceType.ADM_ADMIT) {
-            AcLoadFlowParameters acLoadFlowParameters = getAcLfParametersFromOpenScParameters(openScParameters);
-            try (AcLoadFlowContext context = new AcLoadFlowContext(lfNetwork, acLoadFlowParameters)) {
-                new AcloadFlowEngine(context)
-                        .run();
-            }
-        }
-
         createBranches(variableSet, equationSystem, frequencyType);
-        if (admittanceType != AdmittanceType.ADM_INJ) { //shunts created in the admittance matrix are only those that really exist in the network
-            createShunts(variableSet, equationSystem, feeders, frequencyType);
-        }
-
+        createShunts(variableSet, equationSystem, feeders, frequencyType);
         return equationSystem;
     }
 }
