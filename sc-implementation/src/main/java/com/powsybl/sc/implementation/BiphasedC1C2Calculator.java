@@ -24,7 +24,7 @@ public class BiphasedC1C2Calculator extends BiphasedCommonSupportShortCircuitCal
                                   Complex zd12, Complex zd22, Complex zd21) {
         super(zdf, zof, zFault, initV, v2dInit, zo12, zo22, zo21, zd12, zd22, zd21);
 
-        //Description of the fault (short circuit between c1 and a2) :
+        //Description of the fault (short circuit between c1 and c2) :
         // a1 ---------------x------------------  by definition : Ia1 = Ib1 = Ia2 = Ib2 = 0
         // b1 ---------------x------------------                  Ic1 = -Ic2
         // c1 ---------------+------------------                  Vc1 = Zf * Ic1 + Vc2
@@ -56,7 +56,7 @@ public class BiphasedC1C2Calculator extends BiphasedCommonSupportShortCircuitCal
         //
         // Step 2: get Ic1 :
         // Given:  Vc1 = V1o + a * V1d + a² * V1i        and       Vc2 = V2o + a * V2d + a² * V2i
-        // and replacing them in:  Vc1 = Zf * Ic1 + Vb2
+        // and replacing them in:  Vc1 = Zf * Ic1 + Vc2
         // we get
         //                                          a * (V1d(init) - V2d(init))
         // Ic1 = ---------------------------------------------------------------------------------------------------------
