@@ -7,10 +7,10 @@
  */
 package com.powsybl.sc.util;
 
+import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.ShuntCompensator;
 import com.powsybl.iidm.network.regulation.RegulationMode;
-import com.powsybl.openloadflow.network.LfBus;
 import org.apache.commons.math3.complex.Complex;
 
 import static com.powsybl.openloadflow.util.PerUnit.SB;
@@ -21,12 +21,10 @@ import static com.powsybl.openloadflow.util.PerUnit.SB;
 public class ShuntFeeder extends AbstractFeeder {
 
     private final ShuntCompensator shuntCompensator;
-    private final LfBus lfBus;
 
-    public ShuntFeeder(Complex yFeeder, ShuntCompensator shuntCompensator, LfBus lfBus) {
+    public ShuntFeeder(Complex yFeeder, ShuntCompensator shuntCompensator) {
         super(yFeeder, shuntCompensator.getId());
         this.shuntCompensator = shuntCompensator;
-        this.lfBus = lfBus;
     }
 
     @Override
@@ -36,8 +34,12 @@ public class ShuntFeeder extends AbstractFeeder {
 
     @Override
     public Complex getInitialCurrentContribution(Network network) {
-        double v = lfBus.getV(); // pu
-        double phi = lfBus.getAngle(); // Rad
+        Bus bus = shuntCompensator.getTerminal().getBusView().getBus();
+        if (bus == null) {
+            return Complex.ZERO;
+        }
+        double v = bus.getV() / bus.getVoltageLevel().getNominalV(); // pu
+        double phi = Math.toRadians(bus.getAngle()); // rad
 
         double p = shuntCompensator.getTerminal().getP() / SB; // pu
         double q = shuntCompensator.getTerminal().getQ() / SB; // pu

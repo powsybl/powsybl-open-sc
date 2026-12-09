@@ -7,9 +7,9 @@
  */
 package com.powsybl.sc.util;
 
+import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Load;
 import com.powsybl.iidm.network.Network;
-import com.powsybl.openloadflow.network.LfBus;
 import org.apache.commons.math3.complex.Complex;
 
 import static com.powsybl.openloadflow.util.PerUnit.SB;
@@ -20,12 +20,10 @@ import static com.powsybl.openloadflow.util.PerUnit.SB;
 public class LoadFeeder extends AbstractFeeder {
 
     private final Load load;
-    private final LfBus lfBus;
 
-    public LoadFeeder(Complex yFeeder, Load load, LfBus lfBus) {
+    public LoadFeeder(Complex yFeeder, Load load) {
         super(yFeeder, load.getId());
         this.load = load;
-        this.lfBus = lfBus;
     }
 
     @Override
@@ -35,8 +33,12 @@ public class LoadFeeder extends AbstractFeeder {
 
     @Override
     public Complex getInitialCurrentContribution(Network network) {
-        double v = lfBus.getV(); // pu
-        double phi = lfBus.getAngle(); // Rad
+        Bus bus = load.getTerminal().getBusView().getBus();
+        if (bus == null) {
+            return Complex.ZERO;
+        }
+        double v = bus.getV() / bus.getVoltageLevel().getNominalV(); // pu
+        double phi = Math.toRadians(bus.getAngle()); // rad
 
         double p = load.getP0() / SB; // pu
         double q = load.getQ0() / SB; // pu

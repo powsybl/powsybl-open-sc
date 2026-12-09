@@ -7,9 +7,9 @@
  */
 package com.powsybl.sc.util;
 
+import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Generator;
 import com.powsybl.iidm.network.Network;
-import com.powsybl.openloadflow.network.LfBus;
 import org.apache.commons.math3.complex.Complex;
 
 import static com.powsybl.openloadflow.util.PerUnit.SB;
@@ -20,12 +20,10 @@ import static com.powsybl.openloadflow.util.PerUnit.SB;
 public class GeneratorFeeder extends AbstractFeeder {
 
     private final Generator generator;
-    private final LfBus lfBus;
 
-    public GeneratorFeeder(Complex yFeeder, Generator generator, LfBus lfBus) {
+    public GeneratorFeeder(Complex yFeeder, Generator generator) {
         super(yFeeder, generator.getId());
         this.generator = generator;
-        this.lfBus = lfBus;
     }
 
     @Override
@@ -35,8 +33,12 @@ public class GeneratorFeeder extends AbstractFeeder {
 
     @Override
     public Complex getInitialCurrentContribution(Network network) {
-        double v = lfBus.getV(); // pu
-        double phi = lfBus.getAngle(); // Rad
+        Bus bus = generator.getTerminal().getBusView().getBus();
+        if (bus == null) {
+            return Complex.ZERO;
+        }
+        double v = bus.getV() / bus.getVoltageLevel().getNominalV(); // pu
+        double phi = Math.toRadians(bus.getAngle()); // rad
 
         double p = generator.getTerminal().getP() / SB; // pu
         double q = generator.getTerminal().getQ() / SB; // pu

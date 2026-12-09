@@ -26,13 +26,12 @@ import static com.powsybl.sc.extensions.ShortCircuitConstants.IMPEDANCE_EPSILON_
 /**
  * @author Thoi-Nay Vo <thoi-nay.vo at artelys.com>
  */
-final class InjectionAdmittances {
+final class AdmittanceHelper {
 
-    private InjectionAdmittances() {
+    private AdmittanceHelper() {
     }
 
     static Complex getShuntsAdmittance(LfBus bus) {
-        //check if g will be implemented
         double susceptance = bus.getShunt().map(LfShunt::getB).orElse(0.)
                 + bus.getControllerShunt().map(LfShunt::getB).orElse(0.);
         double conductance = bus.getShunt().map(LfShunt::getG).orElse(0.)

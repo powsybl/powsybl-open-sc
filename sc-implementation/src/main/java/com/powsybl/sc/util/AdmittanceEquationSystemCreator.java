@@ -145,7 +145,7 @@ public final class AdmittanceEquationSystemCreator {
         }
 
         if (shortCircuitParameters.isWithLoads()) {
-            y = y.add(InjectionAdmittances.getLoadsAdmittance(bus, v));
+            y = y.add(AdmittanceHelper.getLoadsAdmittance(bus, v));
         }
 
         return y.add(computeAdmForGenerators(bus));
@@ -155,13 +155,13 @@ public final class AdmittanceEquationSystemCreator {
         Complex y = Complex.ZERO;
         for (LfGenerator lfgen : bus.getGenerators()) {
             if (isGeneratorSelected(lfgen, openScParameters, network, innerZone)) {
-                y = y.add(InjectionAdmittances.getGeneratorAdmittance(lfgen, admittanceType, shortCircuitParameters.getStudyType()));
+                y = y.add(AdmittanceHelper.getGeneratorAdmittance(lfgen, admittanceType, shortCircuitParameters.getStudyType()));
             }
         }
         return y;
     }
 
     private static Complex getAdmittanceFromShunts(LfBus bus) {
-        return InjectionAdmittances.getShuntsAdmittance(bus);
+        return AdmittanceHelper.getShuntsAdmittance(bus);
     }
 }

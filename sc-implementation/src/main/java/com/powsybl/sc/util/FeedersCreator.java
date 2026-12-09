@@ -22,8 +22,7 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 import static com.powsybl.sc.extensions.ShortCircuitConstants.ADMITTANCE_EPSILON_PU;
-import static com.powsybl.sc.util.ShortCircuitHelper.createInnerIidmZonePredicate;
-import static com.powsybl.sc.util.ShortCircuitHelper.isGeneratorSelected;
+import static com.powsybl.sc.util.ShortCircuitHelper.*;
 
 /**
  * @author Thoi-Nay Vo <thoi-nay.vo at artelys.com>
@@ -37,7 +36,7 @@ public final class FeedersCreator {
     private final ShortCircuitParameters shortCircuitParameters;
     private final OpenShortCircuitParameters openScParameters;
     private final ShortCircuitNormExtensions normExtensions;
-    private final Predicate<Bus> innerZone;
+    private final Predicate<LfBus> innerZone;
 
     public FeedersCreator(Network network,
                           LfNetwork lfNetwork,
@@ -53,32 +52,32 @@ public final class FeedersCreator {
         this.shortCircuitParameters = Objects.requireNonNull(shortCircuitParameters);
         this.openScParameters = Objects.requireNonNull(openScParameters);
         this.normExtensions = Objects.requireNonNull(normExtensions);
-        this.innerZone = createInnerIidmZonePredicate(network, openScParameters.getInnerZoneBusIds());
+        this.innerZone = createInnerLfZonePredicate(network, openScParameters.getInnerZoneBusIds());
     }
 
     public FeedersAtNetwork create() {
         FeedersAtNetwork feeders = new FeedersAtNetwork();
         for (LfBus lfBus : lfNetwork.getBuses()) {
-            Bus iidmBus = network.getBusView().getBus(lfBus.getId());
-            List<Feeder> busFeeders = iidmBus != null ? createBusFeeders(iidmBus, lfBus) : Collections.emptyList();
+            Bus bus = network.getBusView().getBus(lfBus.getId());
+            List<Feeder> busFeeders = bus != null ? createBusFeeders(bus, lfBus) : Collections.emptyList();
             feeders.busToFeeders.put(lfBus, new FeedersAtBus(busFeeders, lfBus));
         }
         return feeders;
     }
 
-    private List<Feeder> createBusFeeders(Bus iidmBus, LfBus lfBus) {
+    private List<Feeder> createBusFeeders(Bus bus, LfBus lfBus) {
         List<Feeder> feederList = new ArrayList<>();
         switch (admittanceType) {
             case ADM_THEVENIN -> {
                 if (shortCircuitParameters.isWithShuntCompensators()) {
-                    addShuntFeeders(iidmBus, lfBus, feederList);
+                    addShuntFeeders(bus, lfBus, feederList);
                 }
                 if (shortCircuitParameters.isWithLoads()) {
-                    addLoadFeeders(iidmBus, lfBus, feederList);
+                    addLoadFeeders(bus, lfBus, feederList);
                 }
-                addGeneratorFeeders(iidmBus, lfBus, feederList);
+                addGeneratorFeeders(bus, lfBus, feederList);
             }
-            case ADM_THEVENIN_HOMOPOLAR -> addGeneratorFeeders(iidmBus, lfBus, feederList); // only generators in homopolar for now
+            case ADM_THEVENIN_HOMOPOLAR -> addGeneratorFeeders(bus, lfBus, feederList); // only generators in homopolar for now
             default -> {
                 // no feeders for the other admittance types
             }
@@ -86,33 +85,33 @@ public final class FeedersCreator {
         return feederList;
     }
 
-    private static void addShuntFeeders(Bus iidmBus, LfBus lfBus, List<Feeder> feederList) {
+    private static void addShuntFeeders(Bus bus, LfBus lfBus, List<Feeder> feederList) {
         // Handling shunts that physically exist
-        for (ShuntCompensator shunt : iidmBus.getShuntCompensators()) {
-            Complex yShunt = InjectionAdmittances.getShuntAdmittance(shunt);
-            feederList.add(new ShuntFeeder(yShunt, shunt, lfBus));
+        for (ShuntCompensator shunt : bus.getShuntCompensators()) {
+            Complex yShunt = AdmittanceHelper.getShuntAdmittance(shunt);
+            feederList.add(new ShuntFeeder(yShunt, shunt));
         }
     }
 
-    private void addLoadFeeders(Bus iidmBus, LfBus lfBus, List<Feeder> feederList) {
+    private void addLoadFeeders(Bus bus, LfBus lfBus, List<Feeder> feederList) {
         Complex v = initialVoltages.get(lfBus.getNum());
-        for (Load load : iidmBus.getLoads()) {
-            Complex yLoad = InjectionAdmittances.getLoadAdmittance(load, v);
+        for (Load load : bus.getLoads()) {
+            Complex yLoad = AdmittanceHelper.getLoadAdmittance(load, v);
             if (yLoad.abs() > ADMITTANCE_EPSILON_PU) {
-                feederList.add(new LoadFeeder(yLoad, load, lfBus));
+                feederList.add(new LoadFeeder(yLoad, load));
             }
         }
     }
 
-    private void addGeneratorFeeders(Bus iidmBus, LfBus lfBus, List<Feeder> feederList) {
-        for (Generator generator : iidmBus.getGenerators()) {
+    private void addGeneratorFeeders(Bus bus, LfBus lfBus, List<Feeder> feederList) {
+        for (Generator generator : bus.getGenerators()) {
             // TODO : check how to verify that the generators are operating
-            if (!isGeneratorSelected(iidmBus, generator, openScParameters, innerZone)) {
+            if (!isGeneratorSelected(lfBus, generator, openScParameters, innerZone)) {
                 continue;
             }
-            Complex yGen = InjectionAdmittances.getGeneratorAdmittance(generator, normExtensions, admittanceType, shortCircuitParameters.getStudyType());
+            Complex yGen = AdmittanceHelper.getGeneratorAdmittance(generator, normExtensions, admittanceType, shortCircuitParameters.getStudyType());
             if (!yGen.equals(Complex.ZERO)) {
-                feederList.add(new GeneratorFeeder(yGen, generator, lfBus));
+                feederList.add(new GeneratorFeeder(yGen, generator));
             }
         }
     }
