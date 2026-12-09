@@ -7,6 +7,8 @@
  */
 package com.powsybl.sc.implementation;
 
+import com.powsybl.sc.extensions.ScFortescueValue;
+import com.powsybl.sc.util.TwoBusImpedanceLinearResolutionResult;
 import org.apache.commons.math3.complex.Complex;
 
 /**
@@ -47,16 +49,16 @@ public class BiphasedCommonSupportShortCircuitCalculator extends AbstractShortCi
 
     public BiphasedCommonSupportShortCircuitCalculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault,
                                                        Complex initV, Complex v2dInit,
-                                                       Complex zo12, Complex zo22, Complex zo21,
-                                                       Complex zd12, Complex zd22, Complex zd21) {
+                                                       TwoBusImpedanceLinearResolutionResult direct,
+                                                       TwoBusImpedanceLinearResolutionResult homopolar) {
         super(zdf, zof, zFault, initV);
-        this.zo12 = zo12;
-        this.zo22 = zo22;
-        this.zo21 = zo21;
+        this.zo12 = homopolar.getZ12();
+        this.zo22 = homopolar.getZ22();
+        this.zo21 = homopolar.getZ21();
 
-        this.zd12 = zd12;
-        this.zd22 = zd22;
-        this.zd21 = zd21;
+        this.zd12 = direct.getZ12();
+        this.zd22 = direct.getZ22();
+        this.zd21 = direct.getZ21();
 
         // By default, zif = zdf
         this.zif = zdf;
@@ -98,39 +100,15 @@ public class BiphasedCommonSupportShortCircuitCalculator extends AbstractShortCi
         v2i = zi21.multiply(ii).add(zi22.multiply(i2i)).multiply(-1.);
     }
 
-    public Complex getI2d() {
-        return i2d;
+    public ScFortescueValue getI2Fortescue() {
+        return new ScFortescueValue(i2d, i2i, i2o);
     }
 
-    public Complex getI2i() {
-        return i2i;
+    public ScFortescueValue getVFortescue() {
+        return new ScFortescueValue(vd, vi, vo);
     }
 
-    public Complex getI2o() {
-        return i2o;
-    }
-
-    public Complex getV2d() {
-        return v2d;
-    }
-
-    public Complex getV2o() {
-        return v2o;
-    }
-
-    public Complex getV2i() {
-        return v2i;
-    }
-
-    public Complex getVd() {
-        return vd;
-    }
-
-    public Complex getVi() {
-        return vi;
-    }
-
-    public Complex getVo() {
-        return vo;
+    public ScFortescueValue getV2Fortescue() {
+        return new ScFortescueValue(v2d, v2i, v2o);
     }
 }
