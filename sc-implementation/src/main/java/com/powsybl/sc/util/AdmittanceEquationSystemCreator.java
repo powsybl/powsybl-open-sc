@@ -97,11 +97,6 @@ public final class AdmittanceEquationSystemCreator {
         }
     }
 
-    private static double getBfromShunt(LfBus bus) {
-        List<Feeder> feederList = new ArrayList<>();
-        return getBfromShuntAndUpdateFeederList(bus, feederList);
-    }
-
     private static double getBfromShuntAndUpdateFeederList(LfBus bus, List<Feeder> feederList) {
         LfShunt shunt = bus.getShunt().orElse(null);
         double tmpB = 0.;
