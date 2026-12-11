@@ -37,7 +37,7 @@ public final class ShortCircuitHelper {
     private ShortCircuitHelper() {
     }
 
-    public static Predicate<LfBus> createInnerZonePredicate(Network network, Set<String> innerZoneBusIds) {
+    public static Predicate<LfBus> createInnerLfZonePredicate(Network network, Set<String> innerZoneBusIds) {
         if (innerZoneBusIds.isEmpty()) {
             return lfBus -> true;
         }
@@ -74,34 +74,36 @@ public final class ShortCircuitHelper {
 
     public static boolean isGeneratorSelected(LfGenerator generator, OpenShortCircuitParameters parameters, Network network,
                                               Predicate<LfBus> innerZone) {
-        GeneratorSelectionMode innerZoneMode = parameters.getInnerZoneGeneratorSelectionMode();
-        GeneratorSelectionMode outerZoneMode = parameters.getOuterZoneGeneratorSelectionMode();
-        boolean inInnerZone = innerZone.test(generator.getBus());
+        return isGeneratorSelected(innerZone.test(generator.getBus()), network.getGenerator(generator.getOriginalId()),
+                parameters);
+    }
 
-        GeneratorSelectionMode mode = inInnerZone ? innerZoneMode : outerZoneMode;
+    public static boolean isGeneratorSelected(LfBus lfBus, Generator generator, OpenShortCircuitParameters parameters,
+                                              Predicate<LfBus> innerZone) {
+        return isGeneratorSelected(innerZone.test(lfBus), Objects.requireNonNull(generator), parameters);
+    }
+
+    private static boolean isGeneratorSelected(boolean inInnerZone, Generator generator, OpenShortCircuitParameters parameters) {
+        GeneratorSelectionMode mode = inInnerZone ? parameters.getInnerZoneGeneratorSelectionMode() : parameters.getOuterZoneGeneratorSelectionMode();
         if (mode == GeneratorSelectionMode.ALL) {
             return true;
         }
 
-        // Synchronous condensers always contribute to the fault current, whatever their active power
-        Generator iidmGenerator = network.getGenerator(generator.getOriginalId());
-        if (iidmGenerator == null) {
+        if (generator == null) {
             return false;
         }
-        if (iidmGenerator.isCondenser()) {
+        // Synchronous condensers always contribute to the fault current, whatever their active power
+        if (generator.isCondenser()) {
             return true;
         }
 
-        double innerZoneThreshold = parameters.getInnerZoneGeneratorPowerThreshold();
-        double outerZoneThreshold = parameters.getOuterZoneGeneratorPowerThreshold();
+        double threshold = inInnerZone ? parameters.getInnerZoneGeneratorPowerThreshold() : parameters.getOuterZoneGeneratorPowerThreshold();
 
-        double threshold = inInnerZone ? innerZoneThreshold : outerZoneThreshold;
-
-        double absGeneratorPMw = Math.abs(iidmGenerator.getTargetP());
+        double absGeneratorPMw = Math.abs(generator.getTargetP());
         boolean running = absGeneratorPMw > threshold;
         if (!running) {
             LOGGER.info("Generator {} is not running (|P| = {} MW <= threshold {} MW) and is not taken into account",
-                    generator.getOriginalId(), absGeneratorPMw, threshold);
+                    generator.getId(), absGeneratorPMw, threshold);
         }
         return running;
     }

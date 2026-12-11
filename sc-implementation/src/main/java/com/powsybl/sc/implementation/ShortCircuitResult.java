@@ -79,10 +79,10 @@ public class ShortCircuitResult {
         this.norm = norm;
 
         this.zd = zth;
-        this.zi = new Complex(0., 0.);
-        this.zh = new Complex(0., 0.);
+        this.zi = Complex.ZERO;
+        this.zh = Complex.ZERO;
         this.zd20hz = zth20hz;
-        this.zh20hz = new Complex(0., 0.);
+        this.zh20hz = Complex.ZERO;
 
         this.eth = eth;
 
@@ -414,8 +414,8 @@ public class ShortCircuitResult {
     }
 
     public double getPeakCoefb() {
-        double r = zd.getReal();
-        double x = zd.getImaginary();
+        double r = getZd().getReal();
+        double x = getZd().getImaginary();
         if (x == 0.) {
             throw new IllegalArgumentException("Peak current could not be computed because Xth is zero = ");
         }
