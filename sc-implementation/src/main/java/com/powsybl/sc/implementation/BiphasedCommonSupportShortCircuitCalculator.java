@@ -67,7 +67,13 @@ public class BiphasedCommonSupportShortCircuitCalculator extends AbstractShortCi
         this.v2dInit = v2dInit;
     }
 
-    public void computeZt() { }
+    public Complex computeZtWithoutZf() {
+        return Complex.ZERO; // overridden by C1A2, C1B2, C1C2
+    }
+
+    public void computeZt() {
+        zt = zfault.zg().add(computeZtWithoutZf());
+    }
 
     public void computeIc() { }
 

@@ -97,9 +97,9 @@ public class BiphasedC1A2Calculator extends BiphasedCommonSupportShortCircuitCal
     }
 
     @Override
-    public void computeZt() {
-        // Zt = Zf + 1/3*(Zd_11 - a*Zd_12 + Zd_22 -a²*Zd_21 + Zo_11 - Zo_21 + Zo_22 - Zo_12 + Zi_22 - a²*Zi_12 + Zi_11 - a*Zi_21)
-        Complex ztmp = zdf.subtract(zd12.multiply(FORTESCUE_A))
+    public Complex computeZtWithoutZf() {
+        // 1/3*(Zd_11 - a*Zd_12 + Zd_22 -a²*Zd_21 + Zo_11 - Zo_21 + Zo_22 - Zo_12 + Zi_22 - a²*Zi_12 + Zi_11 - a*Zi_21)
+        return zdf.subtract(zd12.multiply(FORTESCUE_A))
                 .add(zd22)
                 .subtract(zd21.multiply(FORTESCUE_A2))
                 .add(zof)
@@ -109,9 +109,8 @@ public class BiphasedC1A2Calculator extends BiphasedCommonSupportShortCircuitCal
                 .add(zi22)
                 .subtract(zi12.multiply(FORTESCUE_A2))
                 .add(zif)
-                .subtract(zi21.multiply(FORTESCUE_A));
-
-        zt = zfault.zg().add(ztmp.divide(3.));
+                .subtract(zi21.multiply(FORTESCUE_A))
+                .divide(3.);
     }
 
     @Override
