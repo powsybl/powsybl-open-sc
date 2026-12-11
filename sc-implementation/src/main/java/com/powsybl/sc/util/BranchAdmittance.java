@@ -55,10 +55,7 @@ public final class BranchAdmittance {
     public static BranchAdmittance create(LfBranch branch, AdmittanceType admittanceType,
                                           boolean isWithNeutralPosition, boolean isWithResistances, boolean isWithCapacities,
                                           FrequencyType frequencyType) {
-        double freqCoef = 1.0;
-        if (frequencyType == FrequencyType.FREQ_20_HZ) {
-            freqCoef = 20. / 50.;
-        }
+        double freqCoef = frequencyType.getReactanceCoefficient();
 
         PiModel piModel = branch.getPiModel();
         if (piModel.getX() == 0) {

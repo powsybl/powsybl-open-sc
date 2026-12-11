@@ -10,9 +10,10 @@ package com.powsybl.sc.implementation;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.openloadflow.network.LfBranch;
 import com.powsybl.openloadflow.network.LfBus;
-import com.powsybl.openloadflow.network.LfNetwork;
+import com.powsybl.sc.extensions.FrequencyType;
 import com.powsybl.sc.extensions.ShortCircuitAnalysisType;
 import com.powsybl.sc.util.*;
+import com.powsybl.sc.util.ImpedanceLinearResolution.ImpedanceLinearResolutionResult;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
 
@@ -43,25 +44,17 @@ public class ShortCircuitBalancedEngine extends AbstractShortCircuitEngine {
         buildFaultListsFromInputs();
         List<CalculationLocation> solverLocationList = shortCircuitFaults.stream().map(ShortCircuitFault::getCalculationLocation).toList();
 
-        ImpedanceLinearResolution directResolution = new ImpedanceLinearResolution(
-                network,
-                lfNetwork,
-                solverLocationList,
-                initialVoltages,
-                AdmittanceType.ADM_THEVENIN,
-                shortCircuitParameters);
-
-        directResolution.run();
+        ImpedanceLinearResolution resolution50Hz = runImpedanceLinearResolution(solverLocationList, AdmittanceType.ADM_THEVENIN, FrequencyType.FREQ_50_HZ);
+        ImpedanceLinearResolution resolution20Hz = runImpedanceLinearResolution(solverLocationList, AdmittanceType.ADM_THEVENIN, FrequencyType.FREQ_20_HZ);
 
         //Build the ShortCircuit results using the Thevenin computation results
         resultsPerFault.clear();
         shortCircuitFaults.forEach(fault -> {
             switch (fault.getShortCircuitFaultType()) {
-                case BUS -> processBusShortCircuitFaults(fault, lfNetwork, directResolution);
-                case BRANCH -> processBranchShortCircuitFaults(fault, lfNetwork, directResolution);
+                case BUS -> processBusShortCircuitFaults(fault, resolution50Hz, resolution20Hz);
+                case BRANCH -> processBranchShortCircuitFaults(fault, resolution50Hz, resolution20Hz);
             }
         });
-
     }
 
     /**
@@ -77,7 +70,7 @@ public class ShortCircuitBalancedEngine extends AbstractShortCircuitEngine {
      * busToZknf maps each bus number to the Zknf contribution used to derive its delta-V:
      * deltaV(bus) = -Id * zknf(bus).
      */
-    private void updateVoltageProfileIfNeeded(ShortCircuitResult res, LfNetwork lfNetwork, Complex id, Map<Integer, Complex> busToZknf) {
+    private void updateVoltageProfileIfNeeded(ShortCircuitResult res, Complex id, Map<Integer, Complex> busToZknf) {
         if (!shortCircuitParameters.isWithVoltageResult()) {
             return;
         }
@@ -93,25 +86,18 @@ public class ShortCircuitBalancedEngine extends AbstractShortCircuitEngine {
         }
     }
 
-    protected void processBusShortCircuitFaults(ShortCircuitFault shortCircuitFault, LfNetwork lfNetwork, ImpedanceLinearResolution directResolution) {
-        String busId = shortCircuitFault.getCalculationLocation().getLfBusInfo();
-
-        LfBus lfBus = lfNetwork.getBusById(busId);
-        if (lfBus == null) {
-            throw new IllegalStateException("Bus not found: " + busId);
-        }
-
-        ImpedanceLinearResolution.ImpedanceLinearResolutionResult linearResolutionResult = directResolution.results.get(lfBus);
-        if (linearResolutionResult == null) {
-            throw new IllegalStateException("No impedance resolution result found for bus: " + busId);
-        }
+    protected void processBusShortCircuitFaults(ShortCircuitFault shortCircuitFault,
+                                                ImpedanceLinearResolution resolution50Hz, ImpedanceLinearResolution resolution20Hz) {
+        LfBus lfBus = getLfBus(shortCircuitFault.getCalculationLocation().getLfBusInfo());
+        ImpedanceLinearResolutionResult resultAtBus = resolution50Hz.getResult(lfBus);
 
         // For each contingency that matches the given bus of the linear resolution we compute:
         // If = Eth / (Zth + Zf) gives:
 
         // values that does not change for a given bus in input
-        Complex vInit = linearResolutionResult.getEth();
-        Complex zth = linearResolutionResult.getZthEq();
+        Complex vInit = resultAtBus.getEth();
+        Complex zth = resultAtBus.getZthEq();
+        Complex zth20hz = resolution20Hz.getResult(lfBus).getZthEq();
 
         Complex zfToGround = shortCircuitFault.getZf().zg();
         Complex id = computeFaultCurrent(vInit, zth, zfToGround);
@@ -119,50 +105,29 @@ public class ShortCircuitBalancedEngine extends AbstractShortCircuitEngine {
         // The post-fault voltage values at faulted bus are computed as follow :
         // [Vk_r] = [Vk_r_init] - i_nf_r * [zknf_r] + i_nf_i * [zknf_i]
         // [Vk_i] = [Vk_i_init] - i_nf_r * [zknf_i] - i_nf_i * [zknf_Vr]
-        Complex zknf = linearResolutionResult.getZknf();
-        Complex dv = id.multiply(zknf).multiply(-1.);
-        Complex zth20hz = linearResolutionResult.getZthEq20Hz();
+        Complex dv = id.multiply(resultAtBus.getZknf()).multiply(-1.);
 
         ShortCircuitResult res = new ShortCircuitResult(shortCircuitFault, lfBus, id, zth, vInit, dv,
-                linearResolutionResult.getEqSysFeeders(), shortCircuitNorm, zth20hz);
+                resultAtBus.getEqSysFeeders(), shortCircuitNorm, zth20hz);
 
-        updateVoltageProfileIfNeeded(res, lfNetwork, id, linearResolutionResult.getBusToZknf());
+        updateVoltageProfileIfNeeded(res, id, resultAtBus.getBusToZknf());
 
         res.updateFeedersResult(shortCircuitParameters, openShortCircuitParameters); // feeders are updated only if voltageUpdate is made
         resultsPerFault.put(shortCircuitFault, res);
     }
 
-    protected void processBranchShortCircuitFaults(ShortCircuitFault shortCircuitFault, LfNetwork lfNetwork, ImpedanceLinearResolution directResolution) {
+    protected void processBranchShortCircuitFaults(ShortCircuitFault shortCircuitFault,
+                                                   ImpedanceLinearResolution resolution50Hz, ImpedanceLinearResolution resolution20Hz) {
         String bus1Id = shortCircuitFault.getCalculationLocation().getLfBusInfo();
         String bus2Id = shortCircuitFault.getCalculationLocation().getLfBus2Info();
         LfBranch lfLine = lfNetwork.getBranchById(shortCircuitFault.getElementId());
+        LfBus lfBus1 = getLfBus(bus1Id);
+        LfBus lfBus2 = getLfBus(bus2Id);
 
-        LfBus lfBus1 = lfNetwork.getBusById(bus1Id);
-        if (lfBus1 == null) {
-            throw new IllegalStateException("Bus not found: " + bus1Id);
-        }
-
-        ImpedanceLinearResolution.ImpedanceLinearResolutionResult linearResolutionResult1 = directResolution.results.get(lfBus1);
-        if (linearResolutionResult1 == null) {
-            throw new IllegalStateException("No impedance resolution result found for bus: " + bus1Id);
-        }
-
-        LfBus lfBus2 = lfNetwork.getBusById(bus2Id);
-        if (lfBus2 == null) {
-            throw new IllegalStateException("Bus not found: " + bus2Id);
-        }
-
-        // z12 and z22 come from the two-bus result stored on bus1's resolution
-        TwoBusImpedanceLinearResolutionResult twoBusResult = findTwoBusResult(linearResolutionResult1, lfBus2, bus1Id, bus2Id);
-
-        Complex vInit1 = linearResolutionResult1.getEth();
-        Complex vInit2 = twoBusResult.getV2();
-
-        Complex zthBus1 = linearResolutionResult1.getZthEq(); // Z11
-        Complex zthBus2 = twoBusResult.getZ22(); // Z22
-        Complex zthBus1Bus2 = twoBusResult.getZ12(); // Z12
-        Complex zthBus2Bus1 = twoBusResult.getZ21(); // Z21
-        Complex zLine = new Complex(lfLine.getPiModel().getR(), lfLine.getPiModel().getX());
+        ImpedanceLinearResolutionResult resultAtBus1 = resolution50Hz.getResult(lfBus1);
+        ImpedanceLinearResolutionResult resultAtBus1At20Hz = resolution20Hz.getResult(lfBus1);
+        TwoBusImpedanceLinearResolutionResult twoBusResult = findTwoBusResult(resultAtBus1, lfBus2, bus1Id, bus2Id);
+        TwoBusImpedanceLinearResolutionResult twoBusResultAt20Hz = findTwoBusResult(resultAtBus1At20Hz, lfBus2, bus1Id, bus2Id);
 
         double r = shortCircuitFault.getCalculationLocation().getProportionalLocationOnLine() / 100.0;
         double s = 1 - r;
@@ -170,57 +135,41 @@ public class ShortCircuitBalancedEngine extends AbstractShortCircuitEngine {
         // Fix me: Following formulae imply that nominalV1 = nominalV2
         // r: proportionFromBus1, s: proportionFromBus2
         // vInit = vInit1 * r + vInit2 * s
-        Complex vInit = vInit1.multiply(r).add(vInit2.multiply(s));
+        Complex vInit = resultAtBus1.getEth().multiply(r).add(twoBusResult.getV2().multiply(s));
 
-        // Zth = Z11*s*s + Z22*r*r + (Z12+Z21)*r*s + ZLine*r*s
-        Complex zth = zthBus1.multiply(s * s)
-                .add(zthBus2.multiply(r * r))
-                .add(zthBus1Bus2.multiply(r * s))
-                .add(zthBus2Bus1.multiply(r * s))
-                .add(zLine.multiply(r * s));
+        Complex zth = computeBranchFaultZth(resultAtBus1, twoBusResult, lfLine, FrequencyType.FREQ_50_HZ, r);
+        Complex zth20hz = computeBranchFaultZth(resultAtBus1At20Hz, twoBusResultAt20Hz, lfLine, FrequencyType.FREQ_20_HZ, r);
 
         Complex zfToGround = shortCircuitFault.getZf().zg();
         Complex id = computeFaultCurrent(vInit, zth, zfToGround);
 
-        // dv = -(s*Zq1 + r*Zq2)*Id
-        Complex dv = zthBus1.multiply(s)
-                .add(zthBus2.multiply(r))
+        // dv = -(s*Z11 + r*Z22)*Id
+        Complex dv = resultAtBus1.getZthEq().multiply(s)
+                .add(twoBusResult.getZ22().multiply(r))
                 .multiply(id.negate());
 
-        Complex zth20hzBus1 = linearResolutionResult1.getZthEq20Hz();
-        Complex zth20hzBus2 = twoBusResult.getZ22At20Hz();
-        Complex zth20hzBus1Bus2 = twoBusResult.getZ12At20Hz();
-        Complex zth20hzBus2Bus1 = twoBusResult.getZ21At20Hz();
-        Complex zLine20hz = get20HzLineImpedance(lfLine);
-        Complex zth20hz = zth20hzBus1.multiply(s * s)
-                .add(zth20hzBus2.multiply(r * r))
-                .add(zth20hzBus1Bus2.multiply(r * s))
-                .add(zth20hzBus2Bus1.multiply(r * s))
-                .add(zLine20hz.multiply(r * s));
-
         ShortCircuitResult res = new ShortCircuitResult(shortCircuitFault, lfBus1, id, zth, vInit, dv,
-                linearResolutionResult1.getEqSysFeeders(), shortCircuitNorm, zth20hz);
+                resultAtBus1.getEqSysFeeders(), shortCircuitNorm, zth20hz);
 
         Map<Integer, Complex> combinedBusToZknf = null;
         if (shortCircuitParameters.isWithVoltageResult()) {
             int nbBuses = lfNetwork.getBuses().size();
             combinedBusToZknf = new HashMap<>();
             for (int busNum = 0; busNum < nbBuses; busNum++) {
-                Complex zdBus1 = linearResolutionResult1.getBusToZknf().get(busNum);
+                Complex zdBus1 = resultAtBus1.getBusToZknf().get(busNum);
                 Complex zdBus2 = twoBusResult.getBus2ToZknf().get(busNum);
                 combinedBusToZknf.put(busNum, zdBus1.multiply(s).add(zdBus2.multiply(r)));
             }
         }
-        updateVoltageProfileIfNeeded(res, lfNetwork, id, combinedBusToZknf);
+        updateVoltageProfileIfNeeded(res, id, combinedBusToZknf);
 
         res.updateFeedersResult(shortCircuitParameters, openShortCircuitParameters); // feeders are updated only if voltageUpdate is made
         resultsPerFault.put(shortCircuitFault, res);
     }
 
     private static TwoBusImpedanceLinearResolutionResult findTwoBusResult(
-            ImpedanceLinearResolution.ImpedanceLinearResolutionResult resultAtBus1, LfBus lfBus2, String bus1Id, String bus2Id) {
-        List<TwoBusImpedanceLinearResolutionResult> twoBusResults =
-                resultAtBus1.getTwoBusResults();
+            ImpedanceLinearResolutionResult resultAtBus1, LfBus lfBus2, String bus1Id, String bus2Id) {
+        List<TwoBusImpedanceLinearResolutionResult> twoBusResults = resultAtBus1.getTwoBusResults();
         if (twoBusResults == null) {
             throw new IllegalStateException("No two-bus impedance resolution results found for bus: " + bus1Id);
         }
@@ -231,8 +180,18 @@ public class ShortCircuitBalancedEngine extends AbstractShortCircuitEngine {
                         "No two-bus impedance resolution result found between bus " + bus1Id + " and bus " + bus2Id));
     }
 
-    private Complex get20HzLineImpedance(LfBranch branch) {
-        double freqCoef = 20. / 50.;
-        return new Complex(branch.getPiModel().getR(), branch.getPiModel().getX() * freqCoef);
+    private static Complex computeBranchFaultZth(ImpedanceLinearResolutionResult resultAtBus1,
+                                                 TwoBusImpedanceLinearResolutionResult twoBusResult,
+                                                 LfBranch line, FrequencyType frequencyType, double r) {
+        double s = 1 - r;
+        return resultAtBus1.getZthEq().multiply(s * s)
+                .add(twoBusResult.getZ22().multiply(r * r))
+                .add(twoBusResult.getZ12().multiply(r * s))
+                .add(twoBusResult.getZ21().multiply(r * s))
+                .add(getLineImpedance(line, frequencyType).multiply(r * s));
+    }
+
+    private static Complex getLineImpedance(LfBranch branch, FrequencyType frequencyType) {
+        return new Complex(branch.getPiModel().getR(), branch.getPiModel().getX() * frequencyType.getReactanceCoefficient());
     }
 }
