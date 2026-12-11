@@ -39,6 +39,7 @@ public class ShortCircuitBalancedTest {
     private static final double DELTA_V = 1e-5;
     private static final double DELTA_Z = 1e-5;
     private static final double DELTA_K = 1e-5;
+    private static final double DELTA_P_MW = 1e-3;
 
     private LoadFlowParameters loadFlowParameters;
 
@@ -65,7 +66,7 @@ public class ShortCircuitBalancedTest {
 
     @Disabled
     @Test
-    void computeIccTest() {
+    void computeIkTest() {
         Network nt2 = create2n(NetworkFactory.findDefault());
         LoadFlow.run(nt2, loadFlowParameters);
 
@@ -112,6 +113,8 @@ public class ShortCircuitBalancedTest {
         assertEquals(6.662151249755523E-14, m1.getVoltage(), DELTA_V);
         assertEquals(0.28227759385913187, ((MagnitudeShortCircuitBusResults) m0.getShortCircuitBusResults().get(1)).getVoltage(), DELTA_V);
         assertEquals(9.090909090909093, ((MagnitudeShortCircuitBusResults) m1.getShortCircuitBusResults().getFirst()).getVoltage(), DELTA_V);
+        assertEquals(510.097137, m0.getShortCircuitPower(), DELTA_P_MW);
+        assertEquals(464.653076, m1.getShortCircuitPower(), DELTA_P_MW);
         assertEquals("OpenShortCircuit", providerName);
         assertEquals("0.1", providerVersion);
     }
@@ -227,6 +230,7 @@ public class ShortCircuitBalancedTest {
         );
         assertFeederCurrents(frs, new double[]{2700.28195, 2886.75122, 2725.79395, 2586.51782}, "G2");
         assertBusVoltages(frs, new double[]{6.46059465, 0.0, 5.57589579, 10.400857}, 1);
+        assertShortCircuitPower(frs, new double[]{614.387085, 649.105225, 622.218384, 590.913818});
     }
 
     @Test
@@ -271,6 +275,7 @@ public class ShortCircuitBalancedTest {
         );
         assertFeederCurrents(frs, new double[]{3547.77686, 3767.2981, 3564.29761, 3424.16235}, "G2");
         assertBusVoltages(frs, new double[]{7.60443974, 0.0, 7.03214169, 11.8865681}, 1);
+        assertShortCircuitPower(frs, new double[]{602.951111, 652.515625, 606.681885, 575.044739});
     }
 
     @Test
@@ -287,6 +292,7 @@ public class ShortCircuitBalancedTest {
         );
         assertFeederCurrents(frs, new double[]{3592.53687, 3791.98267, 3601.34424, 3570.32666}, "G2");
         assertBusVoltages(frs, new double[]{6.90904474, 0.0, 6.60392666, 7.67868948}, 1);
+        assertShortCircuitPower(frs, new double[]{611.518005, 656.854492, 613.522278, 606.456909});
     }
 
     @Test
@@ -354,7 +360,7 @@ public class ShortCircuitBalancedTest {
         assertFeederCurrents(frs, new double[]{2945.07812, 2819.75586}, "G1");
         assertBusVoltages(frs, new double[]{0.0, 4.34129143}, 0);
         assertBusVoltages(frs, new double[]{0.000213178486, 0.0}, 1);
-
+        assertShortCircuitPower(frs, new double[]{510.115814, 487.975189});
     }
 
     @Test
@@ -378,6 +384,7 @@ public class ShortCircuitBalancedTest {
         );
         assertFeederCurrents(frs, new double[]{2598.07642, 3040.30176}, "G1");
         assertBusVoltages(frs, new double[]{30.09933, 0.0}, 1);
+        assertShortCircuitPower(frs, new double[]{411.748505, 589.340149});
     }
 
     @Test
@@ -522,7 +529,7 @@ public class ShortCircuitBalancedTest {
             coefPeakb.put(res.getKey(), res.getValue().getPeakCoefb());
         }
 
-        // here Icc = 1/sqrt(3)*Eth(pu)/Zth(pu100)*Sb100/Vb*1000
+        // here Ik = 1/sqrt(3)*Eth(pu)/Zth(pu100)*Sb100/Vb*1000
         // and I"k = 1/sqrt(3) * cmax * Un /(Zeq) and expected I"k = 34.62 kA
         assertEquals(34.62398968800272, val.get(sc1), DELTA_I_KA); // F1 expected value in the document: 34.62 kA
         assertEquals(34.1162841954478, val.get(sc2), DELTA_I_KA); // F2 expected value in the document: 34.12 kA
@@ -552,8 +559,8 @@ public class ShortCircuitBalancedTest {
             val.put(res.getKey(), res.getValue().getIk().abs());
         }
 
-        // here Icc = 1/sqrt(3)*Eth(pu)/Zth(pu100)*Sb100/Vb*1000
-        // and Idocumentation = Ib*Eth(pu)/Zth(pu15) then Idocumentation = Icc * Ib * sqrt(3) * Vb / (1000 * Sb15)  with Ib = 18.064
+        // here IK = 1/sqrt(3)*Eth(pu)/Zth(pu100)*Sb100/Vb*1000
+        // and Idocumentation = Ib*Eth(pu)/Zth(pu15) then Idocumentation = Ik * Ib * sqrt(3) * Vb / (1000 * Sb15)  with Ib = 18.064
         // in the documentation, expected Idocumentation ~ 35.656 kA
         assertEquals(35.69309945355154, val.get(sc1) * 18.064 * 0.277 * Math.sqrt(3) / 15., DELTA_I_KA);
         assertEquals(35.69084362105586, val.get(sc2) * 18.064 * 0.277 * Math.sqrt(3) / 15., DELTA_I_KA);
@@ -639,6 +646,7 @@ public class ShortCircuitBalancedTest {
         );
         assertFeederCurrents(frs, new double[]{2407.81299, 2598.07642, 2500.03687, 2972.69214}, "G2");
         assertBusVoltages(frs, new double[]{6.59124184, 0.0, 3.39618897, 12.9770918}, 1);
+        assertShortCircuitPower(frs, new double[]{502.273529, 543.550232, 539.685303, 772.129028});
     }
 
     private static List<Fault> createBusFaultsFor4n() {
@@ -682,6 +690,13 @@ public class ShortCircuitBalancedTest {
             MagnitudeShortCircuitBusResults magnitudeResult = (MagnitudeShortCircuitBusResults) faultResults.get(i).getShortCircuitBusResults().get(busNum);
             double result = magnitudeResult.getVoltage();
             assertEquals(expected[i], result, ShortCircuitBalancedTest.DELTA_V);
+        }
+    }
+
+    private static void assertShortCircuitPower(List<FaultResult> faultResults, double[] expected) {
+        for (int i = 0; i < expected.length; i++) {
+            MagnitudeFaultResult result = (MagnitudeFaultResult) faultResults.get(i);
+            assertEquals(expected[i], result.getShortCircuitPower(), ShortCircuitBalancedTest.DELTA_P_MW);
         }
     }
 }

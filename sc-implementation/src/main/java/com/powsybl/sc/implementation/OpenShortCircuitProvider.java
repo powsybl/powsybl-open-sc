@@ -23,6 +23,7 @@ import com.powsybl.sc.util.Feeder;
 import com.powsybl.sc.util.FeedersAtBusResult;
 import com.powsybl.shortcircuit.*;
 import org.apache.commons.math3.complex.Complex;
+import org.apache.commons.math3.util.FastMath;
 import org.apache.commons.math3.util.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -126,8 +127,12 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
             ShortCircuitResult scResult = scFaultResult.getValue();
             Fault fault = scFaultToFault.get(scFault);
 
-            double iccMagnitude = scResult.getIk().abs() * 1000.; // kA to A conversion
-            double voltage = scResult.getVd().abs() * scResult.getLfBus().getNominalV();
+            double ikKA = scResult.getIk().abs(); // kA
+            double vNom = scResult.getLfBus().getNominalV(); // kV
+
+            double ikMagnitude = ikKA * 1000.; // kA to A conversion
+            double voltage = scResult.getVd().abs() * vNom; // kV
+            double pk = FastMath.sqrt(3.) * scResult.getEth().abs() * vNom * ikKA; // MVA
 
             List<FeederResult> feederResults = new ArrayList<>();
             if (withFeederResults) {
@@ -141,8 +146,8 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
                 fillBusResults(engine.getLfNetwork(), busResults, scResult, engine.getInitialVoltages(),
                         shortCircuitParameters.getMinVoltageDropProportionalThreshold(), innerZone);
             }
-            MagnitudeFaultResult magnitudeFaultResult = new MagnitudeFaultResult(fault, 0., feederResults,
-                    limitViolations, iccMagnitude, voltage, busResults, Duration.ZERO, FaultResult.Status.SUCCESS);
+            MagnitudeFaultResult magnitudeFaultResult = new MagnitudeFaultResult(fault, pk, feederResults,
+                    limitViolations, ikMagnitude, voltage, busResults, Duration.ZERO, FaultResult.Status.SUCCESS);
             faultResults.add(magnitudeFaultResult);
         }
     }
