@@ -31,7 +31,7 @@ public class FeedersAtBusResult {
         this.feedersAtBus = feedersAtBus;
 
         // init on feeder results based on equation system feeders
-        for (Feeder feeder : feedersAtBus.getFeeders()) {
+        for (Feeder feeder : feedersAtBus.feeders()) {
             FeederResult feederResult = new FeederResult(feeder, Complex.ZERO);
             busFeedersResult.add(feederResult);
         }
@@ -60,7 +60,7 @@ public class FeedersAtBusResult {
                 // ik = yk / ysum * iFeederSum
                 Complex ik = yk.multiply(iFeedersSum).divide(ySum);
                 feederResult.updateIcontribution(ik);
-                feederResult.printContributions(feedersAtBus.getFeedersBus());
+                feederResult.printContributions(feedersAtBus.feedersBus());
             }
         }
     }

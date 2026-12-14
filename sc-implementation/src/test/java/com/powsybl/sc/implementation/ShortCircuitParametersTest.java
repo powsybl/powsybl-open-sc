@@ -473,7 +473,7 @@ class ShortCircuitParametersTest {
     }
 
     private static void assertBus2Voltage(List<FaultResult> faultResults, double... expected) {
-        String busVoltageResultId = "VL_2_0";
+        String busVoltageResultId = "B2";
         for (int i = 0; i < expected.length; i++) {
             FaultResult faultResult = faultResults.get(i);
             MagnitudeShortCircuitBusResults busResult = (MagnitudeShortCircuitBusResults) faultResult.getShortCircuitBusResults().stream()

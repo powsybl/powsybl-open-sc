@@ -34,7 +34,7 @@ public class ShuntFeeder extends AbstractFeeder {
 
     @Override
     public Complex getInitialCurrentContribution(Network network) {
-        Bus bus = shuntCompensator.getTerminal().getBusView().getBus();
+        Bus bus = shuntCompensator.getTerminal().getBusBreakerView().getBus();
         if (bus == null) {
             return Complex.ZERO;
         }

@@ -33,7 +33,7 @@ public class GeneratorFeeder extends AbstractFeeder {
 
     @Override
     public Complex getInitialCurrentContribution(Network network) {
-        Bus bus = generator.getTerminal().getBusView().getBus();
+        Bus bus = generator.getTerminal().getBusBreakerView().getBus();
         if (bus == null) {
             return Complex.ZERO;
         }

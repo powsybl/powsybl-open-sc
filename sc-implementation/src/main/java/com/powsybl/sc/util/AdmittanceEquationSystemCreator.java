@@ -20,7 +20,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import java.util.function.Predicate;
 
 import static com.powsybl.sc.extensions.ShortCircuitConstants.ADMITTANCE_EPSILON_PU;
 import static com.powsybl.sc.util.ShortCircuitHelper.*;
@@ -38,7 +37,6 @@ public final class AdmittanceEquationSystemCreator {
     private final AdmittanceType admittanceType;
     private final ShortCircuitParameters shortCircuitParameters;
     private final OpenShortCircuitParameters openScParameters;
-    private final Predicate<LfBus> innerZone;
 
     public AdmittanceEquationSystemCreator(Network network,
                                            LfNetwork lfNetwork,
@@ -52,7 +50,6 @@ public final class AdmittanceEquationSystemCreator {
         this.admittanceType = admittanceType;
         this.shortCircuitParameters = shortCircuitParameters;
         this.openScParameters = openScParameters;
-        this.innerZone = createInnerLfZonePredicate(network, openScParameters.getInnerZoneBusIds());
     }
 
     public EquationSystem<VariableType, EquationType> create(FrequencyType frequencyType) {
@@ -154,7 +151,7 @@ public final class AdmittanceEquationSystemCreator {
     private Complex computeAdmForGenerators(LfBus bus) {
         Complex y = Complex.ZERO;
         for (LfGenerator lfgen : bus.getGenerators()) {
-            if (isGeneratorSelected(lfgen, openScParameters, network, innerZone)) {
+            if (isGeneratorSelected(lfgen, openScParameters, network)) {
                 y = y.add(AdmittanceHelper.getGeneratorAdmittance(lfgen, admittanceType, shortCircuitParameters.getStudyType()));
             }
         }

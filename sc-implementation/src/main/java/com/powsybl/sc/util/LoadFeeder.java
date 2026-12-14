@@ -33,7 +33,7 @@ public class LoadFeeder extends AbstractFeeder {
 
     @Override
     public Complex getInitialCurrentContribution(Network network) {
-        Bus bus = load.getTerminal().getBusView().getBus();
+        Bus bus = load.getTerminal().getBusBreakerView().getBus();
         if (bus == null) {
             return Complex.ZERO;
         }
