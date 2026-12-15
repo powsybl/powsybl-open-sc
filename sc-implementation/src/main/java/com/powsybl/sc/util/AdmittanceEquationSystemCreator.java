@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 import static com.powsybl.openloadflow.util.PerUnit.SB;
+import static com.powsybl.sc.extensions.FrequencyType.getReactanceAtFrequency;
 import static com.powsybl.sc.extensions.ShortCircuitConstants.ADMITTANCE_EPSILON_PU;
 import static com.powsybl.sc.extensions.ShortCircuitConstants.IMPEDANCE_EPSILON_PU;
 import static com.powsybl.sc.util.ShortCircuitHelper.*;
@@ -213,11 +214,8 @@ public final class AdmittanceEquationSystemCreator {
                 default -> new Complex(0.);
             };
 
-            // coef to adapt reactance if freq is not 50Hz
-            double freqCoef = frequencyType.getReactanceCoefficient();
-
             Complex z = y.reciprocal();
-            z = new Complex(z.getReal(), z.getImaginary() * freqCoef);
+            z = new Complex(z.getReal(), getReactanceAtFrequency(z.getImaginary(), frequencyType));
             y = z.reciprocal();
 
             if (y.abs() > ADMITTANCE_EPSILON_PU) {

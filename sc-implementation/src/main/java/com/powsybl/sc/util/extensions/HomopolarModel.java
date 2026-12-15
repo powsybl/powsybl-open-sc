@@ -16,6 +16,7 @@ import org.apache.commons.math3.complex.ComplexUtils;
 
 import java.util.Objects;
 
+import static com.powsybl.sc.extensions.FrequencyType.getReactanceAtFrequency;
 import static com.powsybl.sc.extensions.ShortCircuitConstants.IMPEDANCE_EPSILON_PU;
 
 /**
@@ -75,8 +76,6 @@ public class HomopolarModel {
     public static HomopolarModel build(LfBranch branch, FrequencyType frequencyType) {
         Objects.requireNonNull(branch);
 
-        double freqCoef = frequencyType.getReactanceCoefficient();
-
         var piModel = branch.getPiModel();
         Complex z = new Complex(piModel.getR(), piModel.getX());
         Complex yPi1 = new Complex(piModel.getG1(), piModel.getB1());
@@ -95,9 +94,9 @@ public class HomopolarModel {
         }
 
         // update zo and yom if frequency is not 50Hz
-        homopolarExtension.zo = new Complex(homopolarExtension.zo.getReal(), homopolarExtension.zo.getImaginary() * freqCoef);
+        homopolarExtension.zo = new Complex(homopolarExtension.zo.getReal(), getReactanceAtFrequency(homopolarExtension.zo.getImaginary(), frequencyType));
         Complex zom = homopolarExtension.yom.reciprocal();
-        homopolarExtension.yom = new Complex(zom.getReal(), zom.getImaginary() * freqCoef).reciprocal();
+        homopolarExtension.yom = new Complex(zom.getReal(), getReactanceAtFrequency(zom.getImaginary(), frequencyType)).reciprocal();
 
         homopolarExtension.computeHomopolarAdmittanceMatrix();
 

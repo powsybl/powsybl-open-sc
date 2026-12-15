@@ -24,7 +24,10 @@ public enum FrequencyType {
         return frequency;
     }
 
-    public double getReactanceCoefficient() {
-        return frequency / FREQ_50_HZ.frequency;
+    public static double getReactanceAtFrequency(double reactanceAt50Hz, FrequencyType frequencyType) {
+        double frequencyCoefficient = reactanceAt50Hz >= 0
+                ? frequencyType.getFrequency() / FREQ_50_HZ.getFrequency()
+                : FREQ_50_HZ.getFrequency() / frequencyType.getFrequency();
+        return reactanceAt50Hz * frequencyCoefficient;
     }
 }

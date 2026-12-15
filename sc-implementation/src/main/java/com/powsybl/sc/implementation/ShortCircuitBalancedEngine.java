@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.powsybl.sc.extensions.FrequencyType.getReactanceAtFrequency;
 import static com.powsybl.sc.util.ShortCircuitHelper.fillInitialVoltages;
 
 /**
@@ -192,6 +193,6 @@ public class ShortCircuitBalancedEngine extends AbstractShortCircuitEngine {
     }
 
     private static Complex getLineImpedance(LfBranch branch, FrequencyType frequencyType) {
-        return new Complex(branch.getPiModel().getR(), branch.getPiModel().getX() * frequencyType.getReactanceCoefficient());
+        return new Complex(branch.getPiModel().getR(), getReactanceAtFrequency(branch.getPiModel().getX(), frequencyType));
     }
 }

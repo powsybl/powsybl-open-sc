@@ -20,6 +20,8 @@ import com.powsybl.sc.util.extensions.ShortCircuitExtensions;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
 
+import static com.powsybl.sc.extensions.FrequencyType.getReactanceAtFrequency;
+
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
@@ -55,8 +57,6 @@ public final class BranchAdmittance {
     public static BranchAdmittance create(LfBranch branch, AdmittanceType admittanceType,
                                           boolean isWithNeutralPosition, boolean isWithResistances, boolean isWithCapacities,
                                           FrequencyType frequencyType) {
-        double freqCoef = frequencyType.getReactanceCoefficient();
-
         PiModel piModel = branch.getPiModel();
         if (piModel.getX() == 0) {
             throw new IllegalArgumentException("Branch '" + branch.getId() + "' has reactance equal to zero");
@@ -74,11 +74,11 @@ public final class BranchAdmittance {
                 && piModel instanceof PiModelArray piModelArray) {
             rho = piModelArray.getModel(0).getR1();
             r = piModelArray.getModel(0).getR() * kTr;
-            x = piModelArray.getModel(0).getX() * kTx * freqCoef;
+            x = getReactanceAtFrequency(piModelArray.getModel(0).getX() * kTx, frequencyType);
         } else {
             rho = piModel.getR1();
             r = piModel.getR() * kTr;
-            x = piModel.getX() * kTx * freqCoef;
+            x = getReactanceAtFrequency(piModel.getX() * kTx, frequencyType);
         }
         if (!isWithResistances) {
             r = 0.0;
