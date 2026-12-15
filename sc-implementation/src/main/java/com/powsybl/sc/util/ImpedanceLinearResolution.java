@@ -50,18 +50,31 @@ public class ImpedanceLinearResolution {
 
     private final List<Complex> initialVoltages;
 
+    private final FrequencyType frequencyType;
+
     public final Map<LfBus, ImpedanceLinearResolutionResult> results = new HashMap<>();
 
     public ImpedanceLinearResolution(Network network, LfNetwork lfNetwork, List<CalculationLocation> calculationLocations,
                                      List<Complex> initialVoltages,
                                      AdmittanceType admittanceType,
-                                     ShortCircuitParameters parameters) {
+                                     ShortCircuitParameters parameters,
+                                     FrequencyType frequencyType) {
         this.network = Objects.requireNonNull(network);
         this.lfNetwork = Objects.requireNonNull(lfNetwork);
         this.calculationLocations = calculationLocations;
         this.initialVoltages = initialVoltages;
         this.admittanceType = admittanceType;
         this.parameters = Objects.requireNonNull(parameters);
+        this.frequencyType = Objects.requireNonNull(frequencyType);
+    }
+
+    public ImpedanceLinearResolutionResult getResult(LfBus bus) {
+        ImpedanceLinearResolutionResult result = results.get(bus);
+        if (result == null) {
+            throw new IllegalStateException("No impedance resolution result (" + admittanceType + ", "
+                    + frequencyType + ") found for bus: " + bus.getId());
+        }
+        return result;
     }
 
     public record ImpedanceUpperTriangle(Complex z12, Complex z21, Complex z22) {
@@ -72,7 +85,6 @@ public class ImpedanceLinearResolution {
         private final LfBus bus;
         private final Complex zthEq;
         private final Complex eth; // Thevenin voltage
-        private final Complex zthEq20Hz;
 
         // zknf corresponds to extracted impedance term z(k,nf) from inv(Y) to be able to compute Vk = z(k,nf).icc.
         // k is the bus index of the voltage Vk we want to compute and nf is the index of faulted bus
@@ -87,11 +99,10 @@ public class ImpedanceLinearResolution {
 
         private List<TwoBusImpedanceLinearResolutionResult> twoBusResults; // we store here all necessary information for all two-bus faults with first bus equal to LfBus = bus
 
-        ImpedanceLinearResolutionResult(LfBus bus, Complex zth, Complex eth, Complex zthEq20Hz) {
+        ImpedanceLinearResolutionResult(LfBus bus, Complex zth, Complex eth) {
             this.bus = bus;
             this.zthEq = zth;
             this.eth = eth;
-            this.zthEq20Hz = zthEq20Hz;
         }
 
         public LfBus getBus() {
@@ -104,10 +115,6 @@ public class ImpedanceLinearResolution {
 
         public Complex getZthEq() {
             return zthEq;
-        }
-
-        public Complex getZthEq20Hz() {
-            return zthEq20Hz;
         }
 
         public Map<Integer, Complex> getBusToZknf() {
@@ -148,10 +155,10 @@ public class ImpedanceLinearResolution {
             }
         }
 
-        public void addTwoBusResult(LfBus bus2, Complex initV2, ImpedanceUpperTriangle zT, ImpedanceUpperTriangle zTAt20Hz, int numBus2Fault) {
+        public void addTwoBusResult(LfBus bus2, Complex initV2, ImpedanceUpperTriangle zT, int numBus2Fault) {
             // numBus2Fault is store to easily get the extraction vector for the second bus, in order to compute the full voltage export if required
             TwoBusImpedanceLinearResolutionResult twoBusResult = new TwoBusImpedanceLinearResolutionResult(
-                    bus2, initV2, zT, zTAt20Hz, numBus2Fault);
+                    bus2, initV2, zT, numBus2Fault);
 
             if (twoBusResults == null) {
                 twoBusResults = new ArrayList<>();
@@ -178,9 +185,15 @@ public class ImpedanceLinearResolution {
         }
     }
 
-    public static void checkMatrixExtractionConsistency(Complex z1, Complex z2, LfBus lfBus1) {
-        // case of diagonal matrix terms
-        checkMatrixExtractionConsistency(z1, z2, lfBus1, lfBus1);
+    // By construction each 2x2 block of inv(Y) * En is:
+    // Zij = [ rij  -xij ] --> zij    (read in column colX)
+    //       [ xij   rij ] --> zijBis (read in column colY)
+    // both readings must be consistent
+    private static Complex extractImpedance(DenseMatrix z, int colX, int colY, int numFault, LfBus bus1, LfBus bus2) {
+        Complex zij = new Complex(z.get(colX, 2 * numFault), -z.get(colX, 2 * numFault + 1));
+        Complex zijBis = new Complex(z.get(colY, 2 * numFault + 1), z.get(colY, 2 * numFault));
+        checkMatrixExtractionConsistency(zij, zijBis, bus1, bus2);
+        return zij;
     }
 
     public static LfBus getLfBusFromIidmBranch(String iidmBranchId, int branchSide, LfNetwork lfNetwork) {
@@ -234,11 +247,7 @@ public class ImpedanceLinearResolution {
         AdmittanceEquationSystemCreator equationSystemCreator = new AdmittanceEquationSystemCreator(network, lfNetwork, initialVoltages,
                 admittanceType, parameters, openScParameters);
         EquationSystem<VariableType, EquationType> equationSystem
-                = equationSystemCreator.create(equationsSystemFeeders, FrequencyType.FREQ_50_HZ);
-
-        FeedersAtNetwork equationsSystemFeeders20hz = new FeedersAtNetwork();
-        EquationSystem<VariableType, EquationType> equationSystem20hz
-                = equationSystemCreator.create(equationsSystemFeeders20hz, FrequencyType.FREQ_20_HZ);
+                = equationSystemCreator.create(equationsSystemFeeders, frequencyType);
 
         List<LfBus> inputBuses = new ArrayList<>();
         List<Pair<LfBus, LfBus>> busPairList = new ArrayList<>();
@@ -290,11 +299,9 @@ public class ImpedanceLinearResolution {
         //  - En_y_k is the vector t[ 0 0 ... 0 0 0 1 0 0 ... 0 0 ] where 1 corresponds to the line/column of the bus k where the imaginary part of Z matrix is modelled
 
         // Step 1 : build the extraction vectors
-        try (AdmittanceMatrix yd = new AdmittanceMatrix(equationSystem, openScParameters.getMatrixFactory(), lfNetwork);
-             AdmittanceMatrix yd20hz = new AdmittanceMatrix(equationSystem20hz, openScParameters.getMatrixFactory(), lfNetwork)) {
+        try (AdmittanceMatrix yd = new AdmittanceMatrix(equationSystem, openScParameters.getMatrixFactory(), lfNetwork)) {
 
             DenseMatrix en = new DenseMatrix(yd.getRowCount(), 2 * inputBuses.size());
-            DenseMatrix en20hz = new DenseMatrix(yd.getRowCount(), 2 * inputBuses.size());
             List<Integer> tEn2Col = new ArrayList<>();
 
             int numBusFault = 0;
@@ -319,8 +326,6 @@ public class ImpedanceLinearResolution {
                 // [En_y][i,1]= 1 if i = yRowXth and 0 else
                 en.add(yRowx, 2 * numBusFault, 1.0);
                 en.add(yRowy, 2 * numBusFault + 1, 1.0);
-                en20hz.add(yRowx, 2 * numBusFault, 1.0);
-                en20hz.add(yRowy, 2 * numBusFault + 1, 1.0);
 
                 numBusFault++;
             }
@@ -328,9 +333,6 @@ public class ImpedanceLinearResolution {
             //Step 3 : use the LU inversion of Y to get Rth and Xth
             DenseMatrix zfromLu = en;
             yd.solveTransposed(zfromLu);
-
-            DenseMatrix zfromLu20Hz = en20hz;
-            yd20hz.solveTransposed(zfromLu20Hz);
 
             // Each diagonal bloc of tEn * inv(Y) * En is:
             //     [Zkk] = [ r -x ]
@@ -348,15 +350,9 @@ public class ImpedanceLinearResolution {
 
                 // This is equivalent to get the diagonal blocks of tEn * inv(Y) * En but taking advantage of the sparsity of tEn
                 // The diagonal terms of the impedance matrix are the Thevenin impedance at each corresponding bus
-                Complex zth = new Complex(zfromLu.get(tEn2Col.get(2 * numBusFault), 2 * numBusFault), -zfromLu.get(tEn2Col.get(2 * numBusFault), 1 + 2 * numBusFault));
-                Complex zthBis = new Complex(zfromLu.get(tEn2Col.get(1 + 2 * numBusFault), 1 + 2 * numBusFault), zfromLu.get(tEn2Col.get(1 + 2 * numBusFault), 2 * numBusFault));
-                //     [Zth_kk] = [ rth -xth ] --> Zth
-                //                [ xth  rth ] --> Zth_Bis
-                checkMatrixExtractionConsistency(zth, zthBis, lfBus);
+                Complex zth = extractImpedance(zfromLu, tEn2Col.get(2 * numBusFault), tEn2Col.get(2 * numBusFault + 1), numBusFault, lfBus, lfBus);
 
-                Complex zth20Hz = new Complex(zfromLu20Hz.get(tEn2Col.get(2 * numBusFault), 2 * numBusFault), -zfromLu20Hz.get(tEn2Col.get(2 * numBusFault), 1 + 2 * numBusFault));
-
-                ImpedanceLinearResolutionResult res = new ImpedanceLinearResolutionResult(lfBus, zth, eth, zth20Hz);
+                ImpedanceLinearResolutionResult res = new ImpedanceLinearResolutionResult(lfBus, zth, eth);
 
                 //step 4 : add deltaVoltage vectors if required
                 //extract values at the faulting bus that will be used to compute the post-fault voltage delta at bus
@@ -382,63 +378,22 @@ public class ImpedanceLinearResolution {
                         int yCol2x = yd.getColBus(bus2.getNum(), VariableType.BUS_VR);
                         int yCol2y = yd.getColBus(bus2.getNum(), VariableType.BUS_VI);
 
-                        int numBus2Fault = 0; // get the right column of extraction matrix of bus2
-                        boolean bus2found = false;
-                        for (LfBus lfBus2 : inputBuses) {
-                            if (lfBus2 == bus2) {
-                                bus2found = true;
-                                break;
-                            }
-                            numBus2Fault++;
-                        }
-
-                        if (!bus2found) {
+                        int numBus2Fault = inputBuses.indexOf(bus2); // column of the extraction matrix of bus2
+                        if (numBus2Fault < 0) {
                             throw new IllegalArgumentException(" Second bus = " + bus2.getId() + " of bi-phased or branch fault : not found in the extraction matrix");
                         }
 
-                        Complex z22 = new Complex(zfromLu.get(yCol2x, 2 * numBus2Fault), -zfromLu.get(yCol2x, 2 * numBus2Fault + 1));
-                        Complex z22bis = new Complex(zfromLu.get(yCol2y, 2 * numBus2Fault + 1), zfromLu.get(yCol2y, 2 * numBus2Fault));
-
-                        Complex z21 = new Complex(zfromLu.get(yCol2x, 2 * numBusFault), -zfromLu.get(yCol2x, 2 * numBusFault + 1));
-                        Complex z21bis = new Complex(zfromLu.get(yCol2y, 2 * numBusFault + 1), zfromLu.get(yCol2y, 2 * numBusFault));
-
-                        Complex z12 = new Complex(zfromLu.get(yCol1x, 2 * numBus2Fault), -zfromLu.get(yCol1x, 2 * numBus2Fault + 1));
-                        Complex z12bis = new Complex(zfromLu.get(yCol1y, 2 * numBus2Fault + 1), zfromLu.get(yCol1y, 2 * numBus2Fault));
-
-                        // By construction we have for each block
-                        //
-                        // Zij = [ rij  -xij ] --> enZ
-                        //       [ xij   rij ] --> enZbis
-                        //
-                        // We need to check consistency of terms enZ and enZbis for each block
-                        checkMatrixExtractionConsistency(z22, z22bis, lfBus, bus2);
-                        checkMatrixExtractionConsistency(z21, z21bis, lfBus, bus2);
-                        checkMatrixExtractionConsistency(z12, z12bis, lfBus, bus2);
-
-                        // Same extraction, at 20Hz: yd and yd20hz share the same column/row layout
-                        // (same network structure, only the admittance values differ with frequency),
-                        // exactly like zth20Hz reuses tEn2Col (built from yd) to index into zfromLu20Hz.
-                        Complex z22At20Hz = new Complex(zfromLu20Hz.get(yCol2x, 2 * numBus2Fault), -zfromLu20Hz.get(yCol2x, 2 * numBus2Fault + 1));
-                        Complex z22bis20Hz = new Complex(zfromLu20Hz.get(yCol2y, 2 * numBus2Fault + 1), zfromLu20Hz.get(yCol2y, 2 * numBus2Fault));
-
-                        Complex z21At20Hz = new Complex(zfromLu20Hz.get(yCol2x, 2 * numBusFault), -zfromLu20Hz.get(yCol2x, 2 * numBusFault + 1));
-                        Complex z21bis20Hz = new Complex(zfromLu20Hz.get(yCol2y, 2 * numBusFault + 1), zfromLu20Hz.get(yCol2y, 2 * numBusFault));
-
-                        Complex z12At20Hz = new Complex(zfromLu20Hz.get(yCol1x, 2 * numBus2Fault), -zfromLu20Hz.get(yCol1x, 2 * numBus2Fault + 1));
-                        Complex z12bis20Hz = new Complex(zfromLu20Hz.get(yCol1y, 2 * numBus2Fault + 1), zfromLu20Hz.get(yCol1y, 2 * numBus2Fault));
-
-                        checkMatrixExtractionConsistency(z22At20Hz, z22bis20Hz, lfBus, bus2);
-                        checkMatrixExtractionConsistency(z21At20Hz, z21bis20Hz, lfBus, bus2);
-                        checkMatrixExtractionConsistency(z12At20Hz, z12bis20Hz, lfBus, bus2);
-
+                        Complex z22 = extractImpedance(zfromLu, yCol2x, yCol2y, numBus2Fault, lfBus, bus2);
+                        Complex z21 = extractImpedance(zfromLu, yCol2x, yCol2y, numBusFault, lfBus, bus2);
+                        Complex z12 = extractImpedance(zfromLu, yCol1x, yCol1y, numBus2Fault, lfBus, bus2);
                         Complex eth2 = initialVoltages.get(bus2.getNum());
 
-                        res.addTwoBusResult(bus2, eth2, new ImpedanceUpperTriangle(z12, z21, z22), new ImpedanceUpperTriangle(z22At20Hz, z21At20Hz, z12At20Hz), numBus2Fault);
+                        res.addTwoBusResult(bus2, eth2, new ImpedanceUpperTriangle(z12, z21, z22), numBus2Fault);
                     }
                 }
 
-                //if required, do the same for all buses from the grid
-                if (parameters.isWithVoltageResult()) {
+                //if required, do the same for all buses from the grid (voltage profile is only computed at frequency 50Hz)
+                if (parameters.isWithVoltageResult() && frequencyType == FrequencyType.FREQ_50_HZ) {
                     // This equivalent to store  inv(Y)*[En]
                     res.updateWithVoltagesdelta(yd, zfromLu, numBusFault, equationsSystemFeeders);
                     if (res.twoBusResults != null) {

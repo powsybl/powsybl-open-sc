@@ -16,8 +16,11 @@ import com.powsybl.openloadflow.ac.AcLoadFlowParameters;
 import com.powsybl.openloadflow.network.LfBus;
 import com.powsybl.openloadflow.network.LfNetwork;
 import com.powsybl.openloadflow.network.impl.LfNetworkLoaderImpl;
+import com.powsybl.sc.extensions.FrequencyType;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.AdmittanceType;
 import com.powsybl.sc.util.CalculationLocation;
+import com.powsybl.sc.util.ImpedanceLinearResolution;
 import com.powsybl.sc.util.extensions.ShortCircuitExtensions;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
@@ -208,6 +211,23 @@ public abstract class AbstractShortCircuitEngine {
 
     public ShortCircuitParameters getShortCircuitParameters() {
         return shortCircuitParameters;
+    }
+
+    protected LfBus getLfBus(String busId) {
+        LfBus lfBus = lfNetwork.getBusById(busId);
+        if (lfBus == null) {
+            throw new IllegalStateException("Bus not found: " + busId);
+        }
+        return lfBus;
+    }
+
+    protected ImpedanceLinearResolution runImpedanceLinearResolution(List<CalculationLocation> calculationLocations,
+                                                                     AdmittanceType admittanceType,
+                                                                     FrequencyType frequencyType) {
+        ImpedanceLinearResolution resolution = new ImpedanceLinearResolution(network, lfNetwork, calculationLocations,
+                initialVoltages, admittanceType, shortCircuitParameters, frequencyType);
+        resolution.run();
+        return resolution;
     }
 
     public abstract void run();

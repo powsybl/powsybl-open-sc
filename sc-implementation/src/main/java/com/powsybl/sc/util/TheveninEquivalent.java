@@ -14,6 +14,7 @@ import com.powsybl.iidm.network.ThreeWindingsTransformer;
 import com.powsybl.openloadflow.ac.AcLoadFlowParameters;
 import com.powsybl.openloadflow.network.LfNetwork;
 import com.powsybl.openloadflow.network.impl.LfNetworkLoaderImpl;
+import com.powsybl.sc.extensions.FrequencyType;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
 import com.powsybl.sc.util.extensions.ShortCircuitExtensions;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
@@ -43,7 +44,7 @@ public class TheveninEquivalent {
         ShortCircuitExtensions.add(network, lfNetwork);
         List<Complex> initialVoltages = fillInitialVoltages(lfNetwork, shortCircuitParameters);
         List<CalculationLocation> locationList = checkCalculationLocations(network, calculationLocations);
-        impedanceLinearResolution = new ImpedanceLinearResolution(network, lfNetwork, locationList, initialVoltages, AdmittanceType.ADM_THEVENIN, shortCircuitParameters);
+        impedanceLinearResolution = new ImpedanceLinearResolution(network, lfNetwork, locationList, initialVoltages, AdmittanceType.ADM_THEVENIN, shortCircuitParameters, FrequencyType.FREQ_50_HZ);
     }
 
     public ImpedanceLinearResolution getImpedanceLinearResolution() {
