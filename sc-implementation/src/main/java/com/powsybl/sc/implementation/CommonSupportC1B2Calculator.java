@@ -97,18 +97,18 @@ public class CommonSupportC1B2Calculator extends LineToLineCommonSupportCalculat
 
     @Override
     public void computeZt() {
-        // Zt = Zf + 1/3*(Zd_11 - a*Zd_12 + Zd_22 -a²*Zd_21 + Zo_11 - Zo_21 + Zo_22 - Zo_12 + Zi_22 - a²*Zi_12 + Zi_11 - a*Zi_21) // Fixme: same formula as the other ...
-        Complex ztmp = zdf.subtract(zd12.multiply(FORTESCUE_A))
+        // Zt = Zf + 1/3*(Zd_11 - a²*Zd_12 + Zd_22 - a*Zd_21 + Zo_11 - Zo_21 + Zo_22 - Zo_12 + Zi_22 - a*Zi_12 + Zi_11 - a²*Zi_21)
+        Complex ztmp = zdf.subtract(zd12.multiply(FORTESCUE_A2))
                 .add(zd22)
-                .subtract(zd21.multiply(FORTESCUE_A2))
+                .subtract(zd21.multiply(FORTESCUE_A))
                 .add(zof)
                 .subtract(zo21)
                 .add(zo22)
                 .subtract(zo12)
                 .add(zi22)
-                .subtract(zi12.multiply(FORTESCUE_A2))
+                .subtract(zi12.multiply(FORTESCUE_A))
                 .add(zif)
-                .subtract(zi21.multiply(FORTESCUE_A));
+                .subtract(zi21.multiply(FORTESCUE_A2));
 
         zt = zfault.zg().add(ztmp.divide(3.));
     }

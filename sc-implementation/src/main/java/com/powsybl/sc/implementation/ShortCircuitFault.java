@@ -9,50 +9,45 @@ package com.powsybl.sc.implementation;
 
 import com.powsybl.sc.util.CalculationLocation;
 
+import java.util.Objects;
+
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
 public class ShortCircuitFault {
 
-    /**
-     * Single bus fault.
-     */
-    public ShortCircuitFault(String busLocation, String faultId, String elementId, ShortCircuitFaultImpedance zf, ShortCircuitType type) {
-        this.location = new CalculationLocation(busLocation);
-        this.zf = zf;
-        this.type = type;
-        this.faultId = faultId;
-        this.elementId = elementId;
-        this.shortCircuitFaultType = ShortCircuitFaultType.BUS;
-    }
-
-    /**
-     * Line-to-line common support fault.
-     */
-    public ShortCircuitFault(String busLocation, String secondBusLocation, String faultId, String elementId,
-                             ShortCircuitFaultImpedance zf, ShortCircuitType type, CommonSupportPhasePair commonSupportPhasePair) {
-        if (type != ShortCircuitType.LINE_TO_LINE_COMMON_SUPPORT) {
-            throw new IllegalArgumentException("ShortCircuitType must be LINE_TO_LINE_COMMON_SUPPORT for a fault on two bus locations, got " + type);
-        }
-        this.location = new CalculationLocation(busLocation, secondBusLocation);
-        this.zf = zf;
-        this.type = type;
-        this.faultId = faultId;
-        this.elementId = elementId;
-        this.commonSupportPhasePair = commonSupportPhasePair;
-        this.shortCircuitFaultType = ShortCircuitFaultType.BUS;
-    }
-
-    /**
-     * Branch fault between its two terminal buses.
-     */
     public ShortCircuitFault(CalculationLocation location, String faultId, String elementId, ShortCircuitFaultImpedance zf, ShortCircuitType type) {
-        this.location = location;
-        this.zf = zf;
-        this.type = type;
+        this(location, faultId, elementId, zf, type, null);
+    }
+
+    public ShortCircuitFault(CalculationLocation location, String faultId, String elementId, ShortCircuitFaultImpedance zf,
+                             ShortCircuitType type, CommonSupportPhasePair commonSupportPhasePair) {
+        this.location = Objects.requireNonNull(location);
         this.faultId = faultId;
         this.elementId = elementId;
-        this.shortCircuitFaultType = ShortCircuitFaultType.BRANCH;
+        this.zf = zf;
+        this.type = Objects.requireNonNull(type);
+        this.commonSupportPhasePair = commonSupportPhasePair;
+        this.shortCircuitFaultType = location.getLocationType() == CalculationLocation.LocationType.BRANCH
+                ? ShortCircuitFaultType.BRANCH
+                : ShortCircuitFaultType.BUS;
+        validate();
+    }
+
+    private void validate() {
+        boolean isCommonSupportLocation = location.getLocationType() == CalculationLocation.LocationType.TWO_BUS_COMMON_SUPPORT;
+        boolean isCommonSupportType = type == ShortCircuitType.LINE_TO_LINE_COMMON_SUPPORT;
+        if (isCommonSupportLocation != isCommonSupportType) {
+            throw new IllegalArgumentException("Fault '" + faultId + "': short circuit type " + type
+                    + " is not compatible with location type " + location.getLocationType());
+        }
+        if (isCommonSupportType && commonSupportPhasePair == null) {
+            throw new IllegalArgumentException("Fault '" + faultId + "': a common support phase pair is required for " + type);
+        }
+        if (!isCommonSupportType && commonSupportPhasePair != null) {
+            throw new IllegalArgumentException("Fault '" + faultId + "': a common support phase pair is only allowed for "
+                    + ShortCircuitType.LINE_TO_LINE_COMMON_SUPPORT + ", got " + type);
+        }
     }
 
     public enum ShortCircuitFaultType {
@@ -86,7 +81,7 @@ public class ShortCircuitFault {
 
     private final ShortCircuitFaultType shortCircuitFaultType;
 
-    private CommonSupportPhasePair commonSupportPhasePair;
+    private final CommonSupportPhasePair commonSupportPhasePair;
 
     public ShortCircuitType getType() {
         return type;

@@ -13,7 +13,7 @@ ShortCircuitParameters parameters = new ShortCircuitParameters()
 parameters.addExtension(OpenShortCircuitParameters.class, new OpenShortCircuitParameters());
 
 // Phase-to-phase fault on bus "B1", without fault impedance
-ShortCircuitFault fault = new ShortCircuitFault("B1", "F1", "B1",
+ShortCircuitFault fault = new ShortCircuitFault(new CalculationLocation("B1"), "F1", "B1",
         new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
 
 ShortCircuitUnbalancedEngine engine = new ShortCircuitUnbalancedEngine(network, parameters,
@@ -34,7 +34,7 @@ Complex ik = result.getIk(); // in kA
 | `LINE_TO_LINE_WITH_EARTH_CONNECTION` | `ShortCircuitUnbalancedEngine` | Phase-to-phase to ground fault |
 | `LINE_TO_LINE_COMMON_SUPPORT` | `ShortCircuitUnbalancedEngine` | Two phases of two different buses in contact (`C1_A2`, `C1_B2` or `C1_C2`) |
 
-A fault on two buses is created with the constructor that takes a second bus and a `CommonSupportPhasePair`.
+A fault on two buses is created with `new CalculationLocation(bus1, bus2)` and the constructor that takes a `CommonSupportPhasePair`.
 
 ## Systematic analysis
 

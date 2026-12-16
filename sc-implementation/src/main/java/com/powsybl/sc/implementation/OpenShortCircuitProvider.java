@@ -77,19 +77,18 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
         List<ShortCircuitFault> faultsList = new ArrayList<>();
         Map<ShortCircuitFault, Fault> scFaultToFault = new HashMap<>(); // for now, we use this map to get the correspondence between short circuit provider and internal modeling of fault
 
-        Pair<Boolean, Boolean> faultTypes = buildFaultLists(network, faults, faultsList, scFaultToFault, parameters);
-        boolean existBalancedFaults = faultTypes.getKey();
-        boolean existUnbalancedFaults = faultTypes.getValue();
+        buildFaultLists(network, faults, faultsList, scFaultToFault, parameters);
 
         // lists to store the results
         List<FaultResult> faultResults = new ArrayList<>();
 
-        if (existBalancedFaults) {
-            runBalancedAnalysis(network, parameters, scFaultToFault, faultsList, faultResults);
+        List<ShortCircuitFault> balancedFaults = faultsList.stream().filter(scFaults -> scFaults.getType() == ShortCircuitFault.ShortCircuitType.THREE_PHASE).toList();
+        List<ShortCircuitFault> unbalancedFaults = faultsList.stream().filter(scFaults -> scFaults.getType() != ShortCircuitFault.ShortCircuitType.THREE_PHASE).toList();
+        if (!balancedFaults.isEmpty()) {
+            runBalancedAnalysis(network, parameters, scFaultToFault, balancedFaults, faultResults);
         }
-
-        if (existUnbalancedFaults) {
-            runUnbalancedAnalysis(network, parameters, scFaultToFault, faultsList, faultResults);
+        if (!unbalancedFaults.isEmpty()) {
+            runUnbalancedAnalysis(network, parameters, scFaultToFault, unbalancedFaults, faultResults);
         }
 
         LOGGER.info("Short circuit calculation done in {} ms", stopwatch.elapsed(TimeUnit.MILLISECONDS));
@@ -212,32 +211,20 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
         }
     }
 
-    public Pair<Boolean, Boolean> buildFaultLists(Network network, List<Fault> faults, List<ShortCircuitFault> balancedFaultsList,
+    public void buildFaultLists(Network network, List<Fault> faults, List<ShortCircuitFault> faultsList,
                                                   Map<ShortCircuitFault, Fault> scFaultToFault, ShortCircuitParameters parameters) {
-        boolean existBalancedFaults = false;
-        boolean existUnbalancedFaults = false;
         Set<String> innerZoneBusIds = parameters.getExtension(OpenShortCircuitParameters.class).getInnerZoneBusIds();
 
         for (Fault fault : faults) {
             if (!isInInnerZone(fault, innerZoneBusIds, network)) {
                 continue;
             }
-            ShortCircuitFault.ShortCircuitType scType = toShortCircuitType(fault);
-            if (scType != null) {
-                if (scType == ShortCircuitFault.ShortCircuitType.THREE_PHASE) {
-                    existBalancedFaults = true;
-                } else if (scType == ShortCircuitFault.ShortCircuitType.SINGLE_PHASE) {
-                    existUnbalancedFaults = true;
-                }
-                try {
-                    fillFaultLists(fault, network, scType, balancedFaultsList, scFaultToFault);
-                } catch (IllegalArgumentException e) {
-                    LOGGER.warn("Invalid fault '{}': {}. Fault is ignored.", fault.getId(), e.getMessage());
-                }
+            try {
+                fillFaultLists(fault, network, faultsList, scFaultToFault);
+            } catch (IllegalArgumentException e) {
+                LOGGER.warn("Invalid fault '{}': {}. Fault is ignored.", fault.getId(), e.getMessage());
             }
         }
-
-        return new Pair<>(existBalancedFaults, existUnbalancedFaults);
     }
 
     private static boolean isInInnerZone(Fault fault, Set<String> innerZoneBusIds, Network network) {
@@ -257,43 +244,17 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
         return switch (fault.getFaultType()) {
             case THREE_PHASE -> ShortCircuitFault.ShortCircuitType.THREE_PHASE;
             case SINGLE_PHASE -> ShortCircuitFault.ShortCircuitType.SINGLE_PHASE;
-            default -> {
-                LOGGER.warn("Short circuit of unknown type, fault: {} is ignored", fault.getId());
-                yield null;
-            }
+            case LINE_TO_LINE -> ShortCircuitFault.ShortCircuitType.LINE_TO_LINE;
+            case LINE_TO_LINE_WITH_EARTH_CONNECTION -> ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION;
         };
     }
 
-    private void checkForBranchNominalVoltageCoherency(Network network, String busId1, String busId2) {
-        // TODO: to remove when different nominal voltages at branch sides are correctly handled
-        Bus bus1 = network.getBusBreakerView().getBus(busId1);
-        Bus bus2 = network.getBusBreakerView().getBus(busId2);
+    private void fillFaultLists(Fault fault, Network network, List<ShortCircuitFault> faultsList, Map<ShortCircuitFault, Fault> scFaultToFault) {
 
-        double nominalV1 = bus1.getVoltageLevel().getNominalV();
-        double nominalV2 = bus2.getVoltageLevel().getNominalV();
-
-        if (nominalV1 != nominalV2) {
-            LOGGER.warn("Default on a Branch connecting two Buses of different nominal voltages: A fictitious ideal transformer is added at side 1 of the branch");
-        }
-    }
-
-    private void fillFaultLists(Fault fault, Network network, ShortCircuitFault.ShortCircuitType scType, List<ShortCircuitFault> balancedFaultsList, Map<ShortCircuitFault, Fault> scFaultToFault) {
-        double rFault = fault.getRToGround();
-        double xFault = fault.getXToGround();
-        Complex zFaultToGround;
-        if (fault.getConnectionType() == Fault.ConnectionType.SERIES) {
-            // Zf = r + jx
-            zFaultToGround = new Complex(rFault, xFault);
-        } else {
-            // Zf = (r*jx)/(r+jx) for ConnectionType.PARALLEL
-            zFaultToGround = new Complex(rFault, 0)
-                    .multiply(new Complex(0, xFault))
-                    .divide(new Complex(rFault, xFault));
-        }
-
-        ShortCircuitFault sc;
-        // TODO : see how to get lfBus from iidm Bus
+        Complex zFaultToGround = computeFaultImpedanceToGround(fault);
+        ShortCircuitFault.ShortCircuitType scType = toShortCircuitType(fault);
         String elementId = fault.getElementId();
+        ShortCircuitFault sc;
 
         if (fault instanceof BranchFault branchFault) { // Branch fault
             Pair<String, String> branchBusIds = getBranchBusIdsFromElementId(elementId, fault.getId(), network);
@@ -317,11 +278,40 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
             // Convert fault impedance from Ohm into PerUnit
             Complex zFaultToGroundPerUnit = zFaultToGround.divide(new Complex(getZPerUnitForBus(fault, network), 0));
             ShortCircuitFaultImpedance scz = new ShortCircuitFaultImpedance(zFaultToGroundPerUnit);
-            sc = new ShortCircuitFault(busId, fault.getId(), elementId, scz, scType);
+            sc = new ShortCircuitFault(new CalculationLocation(busId), fault.getId(), elementId, scz, scType);
         }
 
-        balancedFaultsList.add(sc);
+        faultsList.add(sc);
         scFaultToFault.put(sc, fault);
+    }
+
+    private Complex computeFaultImpedanceToGround(Fault fault) {
+        double rFault = fault.getRToGround();
+        double xFault = fault.getXToGround();
+        Complex zFaultToGround;
+        if (fault.getConnectionType() == Fault.ConnectionType.SERIES) {
+            // Zf = r + jx
+            zFaultToGround = new Complex(rFault, xFault);
+        } else {
+            // Zf = (r*jx)/(r+jx) for ConnectionType.PARALLEL
+            zFaultToGround = new Complex(rFault, 0)
+                    .multiply(new Complex(0, xFault))
+                    .divide(new Complex(rFault, xFault));
+        }
+        return zFaultToGround;
+    }
+
+    private void checkForBranchNominalVoltageCoherency(Network network, String busId1, String busId2) {
+        // TODO: to remove when different nominal voltages at branch sides are correctly handled
+        Bus bus1 = network.getBusBreakerView().getBus(busId1);
+        Bus bus2 = network.getBusBreakerView().getBus(busId2);
+
+        double nominalV1 = bus1.getVoltageLevel().getNominalV();
+        double nominalV2 = bus2.getVoltageLevel().getNominalV();
+
+        if (nominalV1 != nominalV2) {
+            LOGGER.warn("Default on a Branch connecting two Buses of different nominal voltages: A fictitious ideal transformer is added at side 1 of the branch");
+        }
     }
 
     private static Pair<String, String> getBranchBusIdsFromElementId(String elementId, String faultId, Network network) {

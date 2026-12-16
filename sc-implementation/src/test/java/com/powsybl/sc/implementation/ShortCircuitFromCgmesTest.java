@@ -13,6 +13,7 @@ import com.powsybl.loadflow.LoadFlow;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.cgmes.CgmesShortCircuitImportPostProcessor;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.shortcircuit.InitialVoltageProfileMode;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import com.powsybl.shortcircuit.StudyType;
@@ -196,7 +197,7 @@ class ShortCircuitFromCgmesTest {
 
     private ShortCircuitFault createFault(String id, String busName, Complex impedance, ShortCircuitFault.ShortCircuitType type) {
         String busId = Objects.requireNonNull(busNameToId.get(busName), () -> "Unknown bus name: " + busName);
-        return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(impedance), type);
+        return new ShortCircuitFault(new CalculationLocation(busId), id, busId, new ShortCircuitFaultImpedance(impedance), type);
     }
 
     public Map<String, Double> getRunResultUnbalanced(ShortCircuitUnbalancedEngine scbEngine) {

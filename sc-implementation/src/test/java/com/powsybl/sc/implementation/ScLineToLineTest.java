@@ -10,6 +10,7 @@ package com.powsybl.sc.implementation;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.sc.util.ReferenceNetwork;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import com.powsybl.shortcircuit.StudyType;
@@ -69,7 +70,7 @@ class ScLineToLineTest {
     }
 
     private static ShortCircuitFault createLineToLineFault(String id, String busId, ShortCircuitFaultImpedance impedance) {
-        return new ShortCircuitFault(busId, id, busId, impedance, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
+        return new ShortCircuitFault(new CalculationLocation(busId), id, busId, impedance, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
     }
 
     private static double getIk(ShortCircuitUnbalancedEngine scbEngine, ShortCircuitFault fault) {

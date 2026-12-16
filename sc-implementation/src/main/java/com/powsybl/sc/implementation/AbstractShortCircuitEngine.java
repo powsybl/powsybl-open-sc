@@ -14,6 +14,7 @@ import com.powsybl.openloadflow.network.LfNetwork;
 import com.powsybl.openloadflow.network.impl.LfNetworkLoaderImpl;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
 import com.powsybl.sc.util.*;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.sc.util.extensions.ShortCircuitExtensions;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
@@ -89,7 +90,7 @@ public abstract class AbstractShortCircuitEngine {
         List<ShortCircuitFault> scfSystematic = new ArrayList<>();
         shortCircuitParameters.setWithVoltageResult(false);
         for (Bus bus : network.getBusBreakerView().getBuses()) {
-            ShortCircuitFault sc = new ShortCircuitFault(bus.getId(), bus.getId(), bus.getId(),
+            ShortCircuitFault sc = new ShortCircuitFault(new CalculationLocation(bus.getId()), bus.getId(), bus.getId(),
                     new ShortCircuitFaultImpedance(Complex.ZERO), type); //TODO : check validity of voltage levels if no connexity
             scfSystematic.add(sc);
         }

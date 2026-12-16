@@ -18,6 +18,7 @@ import com.powsybl.loadflow.LoadFlow;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.extensions.GeneratorFortescueTypeAdder;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.sc.util.ReferenceNetwork;
 import com.powsybl.shortcircuit.*;
 import org.apache.commons.math3.complex.Complex;
@@ -78,14 +79,14 @@ public class ScSinglePhaseTest {
 
         // additional faults
         ShortCircuitFaultImpedance scz = new ShortCircuitFaultImpedance(Complex.ZERO);
-        ShortCircuitFault sc5 = new ShortCircuitFault("B2", "sc5", "B2", scz, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
-        ShortCircuitFault sc6 = new ShortCircuitFault("B3", "sc6", "B3", scz, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
+        ShortCircuitFault sc5 = new ShortCircuitFault(new CalculationLocation("B2"), "sc5", "B2", scz, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
+        ShortCircuitFault sc6 = new ShortCircuitFault(new CalculationLocation("B3"), "sc6", "B3", scz, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
 
         // additional faults with fault impedance
         Complex zFault2 = new Complex(0.0004, 0.0001);
         ShortCircuitFaultImpedance scz2 = new ShortCircuitFaultImpedance(zFault2, zFault2.multiply(3.), zFault2.multiply(4.));
-        ShortCircuitFault sc7 = new ShortCircuitFault("B2", "sc5z", "B2", scz2, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
-        ShortCircuitFault sc8 = new ShortCircuitFault("B3", "sc6z", "B3", scz2, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
+        ShortCircuitFault sc7 = new ShortCircuitFault(new CalculationLocation("B2"), "sc5z", "B2", scz2, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
+        ShortCircuitFault sc8 = new ShortCircuitFault(new CalculationLocation("B3"), "sc6z", "B3", scz2, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
 
         List<ShortCircuitFault> faultList = List.of(sc1, sc2, sc3, sc4, sc5, sc6, sc7, sc8);
 
@@ -157,7 +158,7 @@ public class ScSinglePhaseTest {
         network.getGenerator("GB").newExtension(GeneratorFortescueTypeAdder.class)
                 .add();
 
-        ShortCircuitFault sc1 = new ShortCircuitFault("BP", "sc1", "BP", new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.SINGLE_PHASE);
+        ShortCircuitFault sc1 = new ShortCircuitFault(new CalculationLocation("BP"), "sc1", "BP", new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.SINGLE_PHASE);
         List<ShortCircuitFault> faultList = List.of(sc1);
 
         scp.setInitialVoltageProfileMode(InitialVoltageProfileMode.PREVIOUS_VALUE);
@@ -173,7 +174,7 @@ public class ScSinglePhaseTest {
     }
 
     private static ShortCircuitFault createZeroImpedanceSinglePhaseFault(String id, String busId) {
-        return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.SINGLE_PHASE);
+        return new ShortCircuitFault(new CalculationLocation(busId), id, busId, new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.SINGLE_PHASE);
     }
 
     public static Network createGiard(NetworkFactory networkFactory) {

@@ -10,6 +10,7 @@ package com.powsybl.sc.implementation;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.sc.util.ReferenceNetwork;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
@@ -75,7 +76,7 @@ class ScLineToLineCommonSupportTest {
 
     private static ShortCircuitFault createZeroImpedanceCommonSupportFault(String busId1, String busId2, String id, String elementId,
                                                                                    ShortCircuitFault.CommonSupportPhasePair commonSupportPhasePair) {
-        return new ShortCircuitFault(busId1, busId2, id, elementId, new ShortCircuitFaultImpedance(Complex.ZERO),
+        return new ShortCircuitFault(new CalculationLocation(busId1, busId2), id, elementId, new ShortCircuitFaultImpedance(Complex.ZERO),
                 ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_COMMON_SUPPORT, commonSupportPhasePair);
     }
 

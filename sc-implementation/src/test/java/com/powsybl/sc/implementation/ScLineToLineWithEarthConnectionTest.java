@@ -10,6 +10,7 @@ package com.powsybl.sc.implementation;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.sc.util.ReferenceNetwork;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import com.powsybl.shortcircuit.StudyType;
@@ -66,7 +67,7 @@ class ScLineToLineWithEarthConnectionTest {
     }
 
     private static ShortCircuitFault createLineToLineWithEarthConnectionFault(String id, String busId, ShortCircuitFaultImpedance impedance) {
-        return new ShortCircuitFault(busId, id, busId, impedance, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
+        return new ShortCircuitFault(new CalculationLocation(busId), id, busId, impedance, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
     }
 
     private static double getIk(ShortCircuitUnbalancedEngine scbEngine, ShortCircuitFault fault) {

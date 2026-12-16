@@ -15,6 +15,7 @@ import com.powsybl.loadflow.LoadFlow;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
 import com.powsybl.sc.extensions.ShortCircuitAnalysisType;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.sc.util.ReferenceNetwork;
 import com.powsybl.sc.util.extensions.ThreeWindingsTransformerNorm;
 import com.powsybl.shortcircuit.*;
@@ -70,7 +71,7 @@ public class ShortCircuitBalancedTest {
         LoadFlow.run(nt2, loadFlowParameters);
 
         List<ShortCircuitFault> tmpV = new ArrayList<>();
-        ShortCircuitFault sc2 = new ShortCircuitFault("B2", "sc2", "B2", new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.THREE_PHASE);
+        ShortCircuitFault sc2 = new ShortCircuitFault(new CalculationLocation("B2"), "sc2", "B2", new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.THREE_PHASE);
         tmpV.add(sc2);
 
         scp.setInitialVoltageProfileMode(InitialVoltageProfileMode.PREVIOUS_VALUE);
@@ -664,7 +665,7 @@ public class ShortCircuitBalancedTest {
     }
 
     private static ShortCircuitFault createTriphasedGroundFault(String id, String busId, Complex impedance) {
-        return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(impedance),
+        return new ShortCircuitFault(new CalculationLocation(busId), id, busId, new ShortCircuitFaultImpedance(impedance),
                 ShortCircuitFault.ShortCircuitType.THREE_PHASE);
     }
 
