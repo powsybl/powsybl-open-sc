@@ -7,7 +7,6 @@
  */
 package com.powsybl.sc.util;
 
-import com.powsybl.iidm.network.Generator;
 import com.powsybl.iidm.network.Load;
 import com.powsybl.iidm.network.ShuntCompensator;
 import com.powsybl.openloadflow.network.LfBus;
@@ -16,7 +15,6 @@ import com.powsybl.openloadflow.network.LfShunt;
 import com.powsybl.sc.util.extensions.ScGenerator;
 import com.powsybl.sc.util.extensions.ScLoad;
 import com.powsybl.sc.util.extensions.ShortCircuitExtensions;
-import com.powsybl.sc.util.extensions.ShortCircuitNormExtensions;
 import com.powsybl.shortcircuit.StudyType;
 import org.apache.commons.math3.complex.Complex;
 
@@ -61,14 +59,6 @@ final class AdmittanceHelper {
         ScGenerator scGen = (ScGenerator) lfGenerator.getProperty(ShortCircuitExtensions.PROPERTY_SHORT_CIRCUIT);
         double kG = (Double) lfGenerator.getProperty(ShortCircuitExtensions.PROPERTY_SHORT_CIRCUIT_NORM);
         return getGeneratorAdmittance(scGen, kG, lfGenerator.getBus().getNominalV(), admittanceType, studyType);
-    }
-
-    static Complex getGeneratorAdmittance(Generator generator, ShortCircuitNormExtensions normExtensions,
-                                          AdmittanceType admittanceType, StudyType studyType) {
-        ScGenerator scGen = ShortCircuitExtensions.createScGenerator(generator);
-        double kG = ShortCircuitExtensions.getGeneratorKg(generator, normExtensions);
-        double vNom = generator.getTerminal().getVoltageLevel().getNominalV();
-        return getGeneratorAdmittance(scGen, kG, vNom, admittanceType, studyType);
     }
 
     private static Complex getGeneratorAdmittance(ScGenerator scGen, double kG, double vNom,

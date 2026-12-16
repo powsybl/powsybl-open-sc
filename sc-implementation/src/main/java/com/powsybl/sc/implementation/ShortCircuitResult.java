@@ -69,6 +69,8 @@ public class ShortCircuitResult {
 
     private final ShortCircuitFault shortCircuitFault;
 
+    private static final List<LfBranch.BranchType> ADMISSIBLE_LF_BRANCH_TYPE = List.of(LfBranch.BranchType.LINE, LfBranch.BranchType.TRANSFO_2);
+
     public ShortCircuitResult(ShortCircuitFault shortCircuitFault, LfBus lfBus,
                               Complex id, Complex zth, Complex eth, Complex dv,
                               FeedersAtLfNetwork eqSysFeeders, ShortCircuitNorm norm, Complex zth20hz) {
@@ -239,17 +241,19 @@ public class ShortCircuitResult {
                     branchDi1.put(branch, new FortescueValue(di1.abs(), di1.getArgument()));
                     branchDi2.put(branch, new FortescueValue(di2.abs(), di2.getArgument()));
 
-                    PiModel piModel = branch.getPiModel();
-                    Complex zBranch;
-                    if (parameters.isWithNeutralPosition()
-                            && piModel instanceof PiModelArray piModelArray) {
-                        zBranch = new Complex(piModelArray.getModel(0).getR(), piModelArray.getModel(0).getX());
-                    } else {
-                        zBranch = new Complex(branch.getPiModel().getR(), branch.getPiModel().getX());
-                    }
+                    if (ADMISSIBLE_LF_BRANCH_TYPE.contains(branch.getBranchType())) {
+                        PiModel piModel = branch.getPiModel();
+                        Complex zBranch;
+                        if (parameters.isWithNeutralPosition()
+                                && piModel instanceof PiModelArray piModelArray) {
+                            zBranch = new Complex(piModelArray.getModel(0).getR(), piModelArray.getModel(0).getX());
+                        } else {
+                            zBranch = new Complex(branch.getPiModel().getR(), branch.getPiModel().getX());
+                        }
 
-                    resultDirectBus1Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.ONE), di1));
-                    resultDirectBus2Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.TWO), di2));
+                        resultDirectBus1Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.ONE), di1));
+                        resultDirectBus2Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.TWO), di2));
+                    }
                     continue;
                 }
 

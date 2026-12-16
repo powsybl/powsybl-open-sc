@@ -210,7 +210,7 @@ public abstract class AbstractShortCircuitEngine {
 
     protected FeedersAtLfNetwork createInjectionFeeders(AdmittanceType admittanceType) {
         return new FeedersCreator(network, lfNetwork, admittanceType,
-                shortCircuitParameters, openShortCircuitParameters, shortCircuitNorm.getNormExtensions()).create();
+                shortCircuitParameters, openShortCircuitParameters).create();
     }
 
     public abstract void run();

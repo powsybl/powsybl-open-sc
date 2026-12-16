@@ -9,9 +9,9 @@ package com.powsybl.sc.util;
 
 import com.powsybl.iidm.network.*;
 import com.powsybl.openloadflow.network.LfBus;
+import com.powsybl.openloadflow.network.LfGenerator;
 import com.powsybl.openloadflow.network.LfNetwork;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
-import com.powsybl.sc.util.extensions.ShortCircuitNormExtensions;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
 
@@ -33,20 +33,17 @@ public final class FeedersCreator {
     private final AdmittanceType admittanceType;
     private final ShortCircuitParameters shortCircuitParameters;
     private final OpenShortCircuitParameters openScParameters;
-    private final ShortCircuitNormExtensions normExtensions;
 
     public FeedersCreator(Network network,
                           LfNetwork lfNetwork,
                           AdmittanceType admittanceType,
                           ShortCircuitParameters shortCircuitParameters,
-                          OpenShortCircuitParameters openScParameters,
-                          ShortCircuitNormExtensions normExtensions) {
+                          OpenShortCircuitParameters openScParameters) {
         this.network = Objects.requireNonNull(network);
         this.lfNetwork = Objects.requireNonNull(lfNetwork);
         this.admittanceType = Objects.requireNonNull(admittanceType);
         this.shortCircuitParameters = Objects.requireNonNull(shortCircuitParameters);
         this.openScParameters = Objects.requireNonNull(openScParameters);
-        this.normExtensions = Objects.requireNonNull(normExtensions);
     }
 
     public FeedersAtLfNetwork create() {
@@ -109,7 +106,8 @@ public final class FeedersCreator {
             if (!isGeneratorSelected(generator, openScParameters)) {
                 continue;
             }
-            Complex yGen = AdmittanceHelper.getGeneratorAdmittance(generator, normExtensions, admittanceType, shortCircuitParameters.getStudyType());
+            LfGenerator lfGen = lfNetwork.getGeneratorById(generator.getId()); // Extension is stored on LfGenerator, no Generator
+            Complex yGen = AdmittanceHelper.getGeneratorAdmittance(lfGen, admittanceType, shortCircuitParameters.getStudyType());
             if (!yGen.equals(Complex.ZERO)) {
                 feederList.add(new GeneratorFeeder(yGen, generator));
             }
