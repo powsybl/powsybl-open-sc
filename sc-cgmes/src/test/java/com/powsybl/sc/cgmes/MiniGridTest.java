@@ -47,7 +47,7 @@ class MiniGridTest {
     }
 
     @Test
-    void monophasedTest() {
+    void singlePhaseTest() {
         Properties parameters = new Properties();
         parameters.setProperty("iidm.import.cgmes.post-processors", CgmesShortCircuitImportPostProcessor.NAME);
         //TestGridModelResources testCgm = CgmesConformity1Catalog.miniBusBranch();

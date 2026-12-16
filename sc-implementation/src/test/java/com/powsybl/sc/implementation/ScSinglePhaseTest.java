@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-public class ShortCircuitMonophasedTest {
+public class ScSinglePhaseTest {
 
     private LoadFlowParameters loadFlowParameters;
     private ShortCircuitParameters scp;
@@ -46,11 +46,11 @@ public class ShortCircuitMonophasedTest {
     }
 
     @Test
-    void shortCircuitMono6NodesIec9094() {
+    void shortCircuitSinglePhase6NodesIec9094() {
 
         Network network = ReferenceNetwork.create6NodesIec9094();
 
-        List<ShortCircuitFault> faultList = List.of(createZeroImpedanceMonophasedFault("sc1", "B3"));
+        List<ShortCircuitFault> faultList = List.of(createZeroImpedanceSinglePhaseFault("sc1", "B3"));
         ShortCircuitNormIec shortCircuitNormIec = new ShortCircuitNormIec();
         ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, faultList, shortCircuitNormIec);
 
@@ -67,14 +67,14 @@ public class ShortCircuitMonophasedTest {
     }
 
     @Test
-    void shortCircuitMono8NodesIEC9094() {
+    void shortCircuitSinglePhase8NodesIEC9094() {
 
         Network network = ReferenceNetwork.create8NodesIEC9094();
 
-        ShortCircuitFault sc1 = createZeroImpedanceMonophasedFault("sc1", "B2");
-        ShortCircuitFault sc2 = createZeroImpedanceMonophasedFault("sc2", "B3");
-        ShortCircuitFault sc3 = createZeroImpedanceMonophasedFault("sc3", "B4");
-        ShortCircuitFault sc4 = createZeroImpedanceMonophasedFault("sc4", "B5");
+        ShortCircuitFault sc1 = createZeroImpedanceSinglePhaseFault("sc1", "B2");
+        ShortCircuitFault sc2 = createZeroImpedanceSinglePhaseFault("sc2", "B3");
+        ShortCircuitFault sc3 = createZeroImpedanceSinglePhaseFault("sc3", "B4");
+        ShortCircuitFault sc4 = createZeroImpedanceSinglePhaseFault("sc4", "B5");
 
         // additional faults
         ShortCircuitFaultImpedance scz = new ShortCircuitFaultImpedance(Complex.ZERO);
@@ -104,7 +104,7 @@ public class ShortCircuitMonophasedTest {
         assertEquals(9.049787523396647, values.get("sc3"), 0.00001); // bus 4 : expected doc value : 9.0498 kA
         assertEquals(17.0452, values.get("sc4"), 0.00001); // bus 5 : expected doc value : 17.0452 kA
 
-        // test to check that non monophased faults does not have an impact on monophased results
+        // test to check that non-single-phase faults does not have an impact on single-phase results
         assertEquals(27.524923816893264, values.get("sc5"), 0.00001); // LINE_TO_LINE not in ref doc
         assertEquals(7.078052952491013, values.get("sc6"), 0.00001); // LINE_TO_LINE not in ref doc
 
@@ -114,7 +114,7 @@ public class ShortCircuitMonophasedTest {
     }
 
     @Test
-    void shortCircuitProviderIecTestNetworkMono() {
+    void shortCircuitProviderIecTestNetworkSinglePhase() {
 
         Network network = ReferenceNetwork.create8NodesIEC9094();
 
@@ -172,7 +172,7 @@ public class ShortCircuitMonophasedTest {
 
     }
 
-    private static ShortCircuitFault createZeroImpedanceMonophasedFault(String id, String busId) {
+    private static ShortCircuitFault createZeroImpedanceSinglePhaseFault(String id, String busId) {
         return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.SINGLE_PHASE);
     }
 
@@ -180,7 +180,7 @@ public class ShortCircuitMonophasedTest {
 
         //   M1           P             M2            machine M1: isolated neutral with X'd1, Xmi1, Xmo1
         //  (~)-|---Xd1---|---Xd2---|--(~)            machine M2: grounded neutral through Xn, with X'd2, Xmi2, Xmo2
-        //          Xi1       Xi2       |             In P, there is a direct monophased fault to the ground (phase 1)
+        //          Xi1       Xi2       |             In P, there is a direct single-phase fault to the ground (phase 1)
         //          Xo1       Xo2       Xn
         //                              |
         //                            /////

@@ -106,14 +106,14 @@ public class ImpedanceLinearResolution {
                 Complex zknf = new Complex(zfromLu.get(yRow1x, 2 * numBusFault), zfromLu.get(yRow1y, 2 * numBusFault));
                 res.updateZknf(zknf);
 
-                // handle biphased common support faults extra data
+                // handle line-to-line common support faults extra data
                 for (Pair<LfBus, LfBus> busPair : busPairList) {
                     if (busPair.getKey() == lfBus) {
-                        // lfbus is also the first bus for a biphased common support, we store as an extension necessary additional data for the linear resolution post-processing
+                        // lfbus is also the first bus for a line-to-line common support, we store as an extension necessary additional data for the linear resolution post-processing
                         LfBus bus2 = busPair.getValue();
                         int numBus2Fault = inputBuses.indexOf(bus2); // column of the extraction matrix of bus2
                         if (numBus2Fault < 0) {
-                            throw new IllegalArgumentException(" Second bus = " + bus2.getId() + " of bi-phased or branch fault : not found in the extraction matrix");
+                            throw new IllegalArgumentException(" Second bus = " + bus2.getId() + " of line-to-line common support or branch fault : not found in the extraction matrix");
                         }
 
                         ImpedanceUpperTriangle zT = extractSecondBusImpedances(yd, zfromLu, lfBus, numBusFault, bus2, numBus2Fault);
@@ -129,7 +129,7 @@ public class ImpedanceLinearResolution {
                     // This equivalent to store  inv(Y)*[En]
                     res.updateWithVoltagesdelta(yd, zfromLu, numBusFault);
                     if (res.getTwoBusResults() != null) {
-                        // update for each biphased common support fault
+                        // update for each line-to-line common support fault
                         for (TwoBusImpedanceLinearResolutionResult twoBusResultPart : res.getTwoBusResults()) {
                             twoBusResultPart.updateWithVoltagesdelta2(yd, zfromLu);
                         }
@@ -160,8 +160,8 @@ public class ImpedanceLinearResolution {
     }
 
     private static boolean needsSecondBus(CalculationLocation location) {
-        return location.getLocationType() == CalculationLocation.LocationType.LINE
-                || location.getLocationType() == CalculationLocation.LocationType.BIPHASED_COMMON_SUPPORT;
+        return location.getLocationType() == CalculationLocation.LocationType.BRANCH
+                || location.getLocationType() == CalculationLocation.LocationType.TWO_BUS_COMMON_SUPPORT;
     }
 
     private LfBus addInputBus(Pair<String, Integer> iidmBusInfo, List<LfBus> inputBuses) {

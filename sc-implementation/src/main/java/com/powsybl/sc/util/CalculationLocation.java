@@ -18,25 +18,25 @@ public class CalculationLocation {
 
     public enum LocationType {
         BUS,
-        LINE,
-        BIPHASED_COMMON_SUPPORT
+        BRANCH,
+        TWO_BUS_COMMON_SUPPORT
     }
 
     private final LocationType locationType;
 
     private final String busLocation;
 
-    private final String bus2Location; // meaningful for LINE and BIPHASED_COMMON_SUPPORT only
+    private final String bus2Location; // meaningful for BRANCH and TWO_BUS_COMMON_SUPPORT only
 
-    private final double proportionalLocationOnLine; // meaningful for LINE only
+    private final double proportionalLocationOnLine; // meaningful for BRANCH only
 
     private Pair<String, Integer> iidmBusInfo; // additional iidm info to make the correspondence between iidm info and lfNetwork info
 
-    private Pair<String, Integer> iidmBus2Info; // meaningful for LINE and BIPHASED_COMMON_SUPPORT only
+    private Pair<String, Integer> iidmBus2Info; // meaningful for BRANCH and TWO_BUS_COMMON_SUPPORT only
 
     private String lfBusInfo; // additional info to have the correspondence between iidm and lfNetwork
 
-    private String lfBus2Info; // meaningful for LINE and BIPHASED_COMMON_SUPPORT only
+    private String lfBus2Info; // meaningful for BRANCH and TWO_BUS_COMMON_SUPPORT only
 
     public CalculationLocation(String busLocation, String bus2Location,
                                 double proportionalLocationOnLine, LocationType locationType) {
@@ -55,21 +55,21 @@ public class CalculationLocation {
     }
 
     /**
-     * Biphased common support fault, tying together two buses.
+     * Line-to-line common support fault, tying together two buses.
      */
     public CalculationLocation(String busLocation, String bus2Location) {
-        this(busLocation, Objects.requireNonNull(bus2Location), 0.0, LocationType.BIPHASED_COMMON_SUPPORT);
+        this(busLocation, Objects.requireNonNull(bus2Location), 0.0, LocationType.TWO_BUS_COMMON_SUPPORT);
     }
 
     /**
      * Fault located along a line, between its two terminal buses.
      */
     public CalculationLocation(String busLocation, String bus2Location, double proportionalLocationOnLine) {
-        this(busLocation, Objects.requireNonNull(bus2Location), proportionalLocationOnLine, LocationType.LINE);
+        this(busLocation, Objects.requireNonNull(bus2Location), proportionalLocationOnLine, LocationType.BRANCH);
     }
 
     private void validate() {
-        if (locationType == LocationType.LINE && (proportionalLocationOnLine < 0.0 || proportionalLocationOnLine > 100.0)) {
+        if (locationType == LocationType.BRANCH && (proportionalLocationOnLine < 0.0 || proportionalLocationOnLine > 100.0)) {
             throw new IllegalArgumentException("percentageFromBus1 must be between 0 and 100 inclusive");
         }
     }

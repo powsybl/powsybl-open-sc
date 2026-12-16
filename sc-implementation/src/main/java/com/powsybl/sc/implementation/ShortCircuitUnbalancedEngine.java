@@ -40,8 +40,8 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
         initialVoltages = fillInitialVoltages(lfNetwork, shortCircuitParameters);
 
         if (openShortCircuitParameters.getShortCircuitAnalysisType() == ShortCircuitAnalysisType.SYSTEMATIC) {
-            buildSystematicList(ShortCircuitFault.ShortCircuitType.SINGLE_PHASE); // TODO : by default it is monophased, could be changed to choose type of systematic default
-            // Biphased common support faults will not be supported yet in systematic
+            buildSystematicList(ShortCircuitFault.ShortCircuitType.SINGLE_PHASE); // TODO : by default it is single-phase, could be changed to choose type of systematic default
+            // Line-to-line common support faults will not be supported yet in systematic
         }
 
         // We handle a pre-treatement of faults given in input:
@@ -116,27 +116,27 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                         || shortCircuitType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE
                         || shortCircuitType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION) {
                     if (shortCircuitType == ShortCircuitFault.ShortCircuitType.SINGLE_PHASE) {
-                        MonophasedShortCircuitCalculator monophasedCalculator = new MonophasedShortCircuitCalculator(zdf, zof, scf.getZf(), v1dInit);
-                        monophasedCalculator.computeCurrents();
+                        SinglePhaseCalculator singlePhaseCalculator = new SinglePhaseCalculator(zdf, zof, scf.getZf(), v1dInit);
+                        singlePhaseCalculator.computeCurrents();
 
-                        io = monophasedCalculator.getIo();
-                        id = monophasedCalculator.getId();
-                        ii = monophasedCalculator.getIi();
+                        io = singlePhaseCalculator.getIo();
+                        id = singlePhaseCalculator.getId();
+                        ii = singlePhaseCalculator.getIi();
 
                     } else if (shortCircuitType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE) {
-                        BiphasedShortCircuitCalculator biphasedCalculator = new BiphasedShortCircuitCalculator(zdf, zof, scf.getZf(), v1dInit);
-                        biphasedCalculator.computeCurrents();
+                        LineToLineCalculator lineToLineCalculator = new LineToLineCalculator(zdf, zof, scf.getZf(), v1dInit);
+                        lineToLineCalculator.computeCurrents();
 
-                        io = biphasedCalculator.getIo();
-                        id = biphasedCalculator.getId();
-                        ii = biphasedCalculator.getIi();
+                        io = lineToLineCalculator.getIo();
+                        id = lineToLineCalculator.getId();
+                        ii = lineToLineCalculator.getIi();
                     } else {
-                        BiphasedGroundShortCircuitCalculator biphasedGrCalculator = new BiphasedGroundShortCircuitCalculator(zdf, zof, scf.getZf(), v1dInit);
-                        biphasedGrCalculator.computeCurrents();
+                        LineToLineWithEarthConnectionCalculator lineToLineWithEarthCalculator = new LineToLineWithEarthConnectionCalculator(zdf, zof, scf.getZf(), v1dInit);
+                        lineToLineWithEarthCalculator.computeCurrents();
 
-                        io = biphasedGrCalculator.getIo();
-                        id = biphasedGrCalculator.getId();
-                        ii = biphasedGrCalculator.getIi();
+                        io = lineToLineWithEarthCalculator.getIo();
+                        id = lineToLineWithEarthCalculator.getId();
+                        ii = lineToLineWithEarthCalculator.getIi();
                     }
 
                     res = buildUnbalancedResult(id, io, ii, zdf, zof,
@@ -148,50 +148,50 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
 
                 } else if (shortCircuitType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_COMMON_SUPPORT) {
 
-                    int numBiphasedResult = 0;
-                    TwoBusImpedanceLinearResolutionResult biphasedHomopolarResult;
-                    for (TwoBusImpedanceLinearResolutionResult biphasedDirectResult : directResult.getTwoBusResults()) {
-                        biphasedHomopolarResult = homopolarResult.getTwoBusResults().get(numBiphasedResult);
-                        numBiphasedResult++;
+                    int numCommonSupportResult = 0;
+                    TwoBusImpedanceLinearResolutionResult commonSupportHomoResult;
+                    for (TwoBusImpedanceLinearResolutionResult commonSupportDirectResult : directResult.getTwoBusResults()) {
+                        commonSupportHomoResult = homopolarResult.getTwoBusResults().get(numCommonSupportResult);
+                        numCommonSupportResult++;
 
-                        LfBus lfBus2 = biphasedDirectResult.getBus2();
+                        LfBus lfBus2 = commonSupportDirectResult.getBus2();
                         if (lfBus2.getId().equals(scf.getCalculationLocation().getLfBus2Info())) {
 
-                            Complex zo12 = biphasedHomopolarResult.getZ12();
-                            Complex zo22 = biphasedHomopolarResult.getZ22();
-                            Complex zo21 = biphasedHomopolarResult.getZ21();
+                            Complex zo12 = commonSupportHomoResult.getZ12();
+                            Complex zo22 = commonSupportHomoResult.getZ22();
+                            Complex zo21 = commonSupportHomoResult.getZ21();
 
-                            Complex zd12 = biphasedDirectResult.getZ12();
-                            Complex zd22 = biphasedDirectResult.getZ22();
-                            Complex zd21 = biphasedDirectResult.getZ21();
+                            Complex zd12 = commonSupportDirectResult.getZ12();
+                            Complex zd22 = commonSupportDirectResult.getZ22();
+                            Complex zd21 = commonSupportDirectResult.getZ21();
 
-                            BiphasedCommonSupportShortCircuitCalculator biCsSc;
+                            LineToLineCommonSupportCalculator commonSupportCalculator;
                             if (scf.getCommonSupportPhasePair() == ShortCircuitFault.CommonSupportPhasePair.C1_A2) {
-                                biCsSc = new BiphasedC1A2Calculator(zdf, zof, scf.getZf(), v1dInit, biphasedDirectResult.getV2(),
+                                commonSupportCalculator = new CommonSupportC1A2Calculator(zdf, zof, scf.getZf(), v1dInit, commonSupportDirectResult.getV2(),
                                         zo12, zo22, zo21,
                                         zd12, zd22, zd21);
                             } else if (scf.getCommonSupportPhasePair() == ShortCircuitFault.CommonSupportPhasePair.C1_B2) {
-                                biCsSc = new BiphasedC1B2Calculator(zdf, zof, scf.getZf(), v1dInit, biphasedDirectResult.getV2(),
+                                commonSupportCalculator = new CommonSupportC1B2Calculator(zdf, zof, scf.getZf(), v1dInit, commonSupportDirectResult.getV2(),
                                         zo12, zo22, zo21,
                                         zd12, zd22, zd21);
                             } else if (scf.getCommonSupportPhasePair() == ShortCircuitFault.CommonSupportPhasePair.C1_C2) {
-                                biCsSc = new BiphasedC1C2Calculator(zdf, zof, scf.getZf(), v1dInit, biphasedDirectResult.getV2(),
+                                commonSupportCalculator = new CommonSupportC1C2Calculator(zdf, zof, scf.getZf(), v1dInit, commonSupportDirectResult.getV2(),
                                         zo12, zo22, zo21,
                                         zd12, zd22, zd21);
                             } else {
                                 throw new IllegalArgumentException(" short circuit fault of type : " + scf.getCommonSupportPhasePair() + " not yet handled");
                             }
 
-                            Complex v2dInit = biphasedDirectResult.getV2();
+                            Complex v2dInit = commonSupportDirectResult.getV2();
 
-                            res = buildUnbalancedCommunSuppportResult(biCsSc.getId(), biCsSc.getIo(), biCsSc.getIi(),
-                                    biCsSc.getI2d(), biCsSc.getI2o(), biCsSc.getI2i(),
-                                    biCsSc.getVd(), biCsSc.getVo(), biCsSc.getVi(),
-                                    biCsSc.getV2d(), biCsSc.getV2o(), biCsSc.getV2i(),
+                            res = buildUnbalancedCommonSuppportResult(commonSupportCalculator.getId(), commonSupportCalculator.getIo(), commonSupportCalculator.getIi(),
+                                    commonSupportCalculator.getI2d(), commonSupportCalculator.getI2o(), commonSupportCalculator.getI2i(),
+                                    commonSupportCalculator.getVd(), commonSupportCalculator.getVo(), commonSupportCalculator.getVi(),
+                                    commonSupportCalculator.getV2d(), commonSupportCalculator.getV2o(), commonSupportCalculator.getV2i(),
                                     zdf, zof,
                                     directResult, homopolarResult, scf,
                                     lfBus1, v1dInit, lfNetwork,
-                                    lfBus2, v2dInit, biphasedDirectResult, biphasedHomopolarResult);
+                                    lfBus2, v2dInit, commonSupportDirectResult, commonSupportHomoResult);
                             // feeders are updated only if voltageUpdate is made. TODO : see if update of homopolar feeders are to be updated
                             res.updateFeedersResult(shortCircuitParameters, openShortCircuitParameters);
                             resultsPerFault.put(scf, res);
@@ -263,14 +263,14 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
         return res;
     }
 
-    public ShortCircuitResult buildUnbalancedCommunSuppportResult(Complex id, Complex io, Complex ii, Complex i2d, Complex i2o, Complex i2i,
+    public ShortCircuitResult buildUnbalancedCommonSuppportResult(Complex id, Complex io, Complex ii, Complex i2d, Complex i2o, Complex i2i,
                                                                   Complex dvd, Complex dvo, Complex dvi, Complex dv2d, Complex dv2o, Complex dv2i, Complex zdf, Complex zof,
                                                                   ImpedanceLinearResolutionResult directResult,
                                                                   ImpedanceLinearResolutionResult homopolarResult, ShortCircuitFault scf,
                                                                   LfBus lfBus1, Complex v1dInit, LfNetwork lfNetwork,
                                                                   LfBus lfBus2, Complex v2dInit,
-                                                                  TwoBusImpedanceLinearResolutionResult biphasedDirectResult,
-                                                                  TwoBusImpedanceLinearResolutionResult biphasedHomopolarResult) {
+                                                                  TwoBusImpedanceLinearResolutionResult commonSupportDirectResult,
+                                                                  TwoBusImpedanceLinearResolutionResult commonSupportHomoResult) {
 
         //record the results
         ShortCircuitResult res = new ShortCircuitResult(scf, lfBus1,
@@ -301,7 +301,7 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                 int busNum = zd.getKey();
 
                 //direct
-                Complex zdBus2 = biphasedDirectResult.getBus2ToZknf().get(busNum);
+                Complex zdBus2 = commonSupportDirectResult.getBus2ToZknf().get(busNum);
                 Complex deltaVd = id.multiply(zd.getValue()).add(i2d.multiply(zdBus2)).multiply(-1);
 
                 //inverse
@@ -309,7 +309,7 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
 
                 //homopolar
                 Complex zoBus = homopolarResult.getBusToZknf().get(busNum);
-                Complex zoBus2 = biphasedHomopolarResult.getBus2ToZknf().get(busNum);
+                Complex zoBus2 = commonSupportHomoResult.getBus2ToZknf().get(busNum);
 
                 Complex deltaVo = io.multiply(zoBus).add(i2o.multiply(zoBus2)).multiply(-1);
 

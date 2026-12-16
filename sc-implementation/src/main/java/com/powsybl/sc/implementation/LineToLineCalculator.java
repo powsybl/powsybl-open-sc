@@ -15,9 +15,9 @@ import static com.powsybl.sc.extensions.FortescueConstants.FORTESCUE_A2;
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-public class BiphasedShortCircuitCalculator extends AbstractShortCircuitCalculator {
+public class LineToLineCalculator extends AbstractShortCircuitCalculator {
 
-    public BiphasedShortCircuitCalculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault, Complex initV) {
+    public LineToLineCalculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault, Complex initV) {
         super(zdf, zof, zFault, initV);
 
     }

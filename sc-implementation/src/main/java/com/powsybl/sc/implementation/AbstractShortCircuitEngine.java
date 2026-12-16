@@ -45,7 +45,7 @@ public abstract class AbstractShortCircuitEngine {
 
     protected final Map<ShortCircuitFault, ShortCircuitResult> resultsPerFault = new LinkedHashMap<>();
 
-    protected List<ShortCircuitFault> shortCircuitFaults; // list of faults provided to the solver (not including biphased common support faults)
+    protected List<ShortCircuitFault> shortCircuitFaults; // list of faults provided to the solver (not including line-to-line common support faults)
 
     protected List<Complex> initialVoltages; // list of initial voltages indexed by bus num
 

@@ -15,9 +15,9 @@ import static com.powsybl.sc.extensions.FortescueConstants.FORTESCUE_A2;
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-public class MonophasedShortCircuitCalculator extends AbstractShortCircuitCalculator {
+public class SinglePhaseCalculator extends AbstractShortCircuitCalculator {
 
-    public MonophasedShortCircuitCalculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault, Complex initV) {
+    public SinglePhaseCalculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault, Complex initV) {
         super(zdf, zof, zFault, initV);
 
     }

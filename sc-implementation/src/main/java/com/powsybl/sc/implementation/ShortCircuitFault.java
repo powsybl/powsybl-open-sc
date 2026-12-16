@@ -27,14 +27,14 @@ public class ShortCircuitFault {
     }
 
     /**
-     * Biphased common support fault, tying together two buses.
+     * Line-to-line common support fault.
      */
-    public ShortCircuitFault(String busLocation, String secondBiphasedBusLocation, String faultId, String elementId,
+    public ShortCircuitFault(String busLocation, String secondBusLocation, String faultId, String elementId,
                              ShortCircuitFaultImpedance zf, ShortCircuitType type, CommonSupportPhasePair commonSupportPhasePair) {
         if (type != ShortCircuitType.LINE_TO_LINE_COMMON_SUPPORT) {
-            throw new IllegalArgumentException("ShortCircuitType must be LINE_TO_LINE_COMMON_SUPPORT for a bi-phased common support fault, got" + type);
+            throw new IllegalArgumentException("ShortCircuitType must be LINE_TO_LINE_COMMON_SUPPORT for a fault on two bus locations, got " + type);
         }
-        this.location = new CalculationLocation(busLocation, secondBiphasedBusLocation);
+        this.location = new CalculationLocation(busLocation, secondBusLocation);
         this.zf = zf;
         this.type = type;
         this.faultId = faultId;

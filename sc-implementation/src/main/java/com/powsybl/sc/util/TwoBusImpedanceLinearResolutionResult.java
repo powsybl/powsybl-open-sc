@@ -14,7 +14,7 @@ public class TwoBusImpedanceLinearResolutionResult {
 
     private final Complex v2;
 
-    private final Complex z22; //additional impedance matrix terms to keep as they are needed for biphased common support faults
+    private final Complex z22; //additional impedance matrix terms to keep as they are needed for line-to-line common support faults
     private final Complex z21;
     private final Complex z12;
 
