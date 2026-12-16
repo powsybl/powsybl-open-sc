@@ -70,7 +70,7 @@ public class ShortCircuitBalancedTest {
         LoadFlow.run(nt2, loadFlowParameters);
 
         List<ShortCircuitFault> tmpV = new ArrayList<>();
-        ShortCircuitFault sc2 = new ShortCircuitFault("B2", "sc2", "B2", new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND);
+        ShortCircuitFault sc2 = new ShortCircuitFault("B2", "sc2", "B2", new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.THREE_PHASE);
         tmpV.add(sc2);
 
         scp.setInitialVoltageProfileMode(InitialVoltageProfileMode.PREVIOUS_VALUE);
@@ -665,7 +665,7 @@ public class ShortCircuitBalancedTest {
 
     private static ShortCircuitFault createTriphasedGroundFault(String id, String busId, Complex impedance) {
         return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(impedance),
-                ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND);
+                ShortCircuitFault.ShortCircuitType.THREE_PHASE);
     }
 
     private static double getCurrentResult(ShortCircuitAnalysisResult scar, String faultId) {

@@ -176,20 +176,20 @@ class ShortCircuitFromCgmesTest {
     public List<ShortCircuitFault> buildTriphasedFaultList() {
         List<ShortCircuitFault> faultList = new ArrayList<>();
         for (int i = 1; i <= 8; i++) {
-            faultList.add(createFault("sc" + i, "Bus" + i, Complex.ZERO, ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND));
+            faultList.add(createFault("sc" + i, "Bus" + i, Complex.ZERO, ShortCircuitFault.ShortCircuitType.THREE_PHASE));
         }
-        faultList.add(createFault("sc7z", "Bus7", FAULT_IMPEDANCE_TRIPHASED, ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND));
-        faultList.add(createFault("sc8z", "Bus8", FAULT_IMPEDANCE_TRIPHASED, ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND));
+        faultList.add(createFault("sc7z", "Bus7", FAULT_IMPEDANCE_TRIPHASED, ShortCircuitFault.ShortCircuitType.THREE_PHASE));
+        faultList.add(createFault("sc8z", "Bus8", FAULT_IMPEDANCE_TRIPHASED, ShortCircuitFault.ShortCircuitType.THREE_PHASE));
         return faultList;
     }
 
     public List<ShortCircuitFault> buildMonophasedFaultList() {
         List<ShortCircuitFault> faultList = new ArrayList<>();
         for (int i = 1; i <= 4; i++) {
-            faultList.add(createFault("sc" + i, "Bus" + (i + 1), Complex.ZERO, ShortCircuitFault.ShortCircuitType.MONOPHASED));
+            faultList.add(createFault("sc" + i, "Bus" + (i + 1), Complex.ZERO, ShortCircuitFault.ShortCircuitType.SINGLE_PHASE));
         }
         for (int i = 1; i <= 4; i++) {
-            faultList.add(createFault("sc" + i + "z", "Bus" + (i + 1), FAULT_IMPEDANCE_MONOPHASED, ShortCircuitFault.ShortCircuitType.MONOPHASED));
+            faultList.add(createFault("sc" + i + "z", "Bus" + (i + 1), FAULT_IMPEDANCE_MONOPHASED, ShortCircuitFault.ShortCircuitType.SINGLE_PHASE));
         }
         return faultList;
     }

@@ -40,7 +40,7 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
         initialVoltages = fillInitialVoltages(lfNetwork, shortCircuitParameters);
 
         if (openShortCircuitParameters.getShortCircuitAnalysisType() == ShortCircuitAnalysisType.SYSTEMATIC) {
-            buildSystematicList(ShortCircuitFault.ShortCircuitType.MONOPHASED); // TODO : by default it is monophased, could be changed to choose type of systematic default
+            buildSystematicList(ShortCircuitFault.ShortCircuitType.SINGLE_PHASE); // TODO : by default it is monophased, could be changed to choose type of systematic default
             // Biphased common support faults will not be supported yet in systematic
         }
 
@@ -73,10 +73,10 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
 
         //Build the ShortCircuit results using the linear resolution computation results
         resultsPerFault.clear();
-        processAdmittanceLinearResolutionResults(lfNetwork, directResolution, homopolarResolution, ShortCircuitFault.ShortCircuitType.MONOPHASED);
-        processAdmittanceLinearResolutionResults(lfNetwork, directResolution, homopolarResolution, ShortCircuitFault.ShortCircuitType.BIPHASED);
-        processAdmittanceLinearResolutionResults(lfNetwork, directResolution, homopolarResolution, ShortCircuitFault.ShortCircuitType.BIPHASED_GROUND);
-        processAdmittanceLinearResolutionResults(lfNetwork, directResolution, homopolarResolution, ShortCircuitFault.ShortCircuitType.BIPHASED_COMMON_SUPPORT);
+        processAdmittanceLinearResolutionResults(lfNetwork, directResolution, homopolarResolution, ShortCircuitFault.ShortCircuitType.SINGLE_PHASE);
+        processAdmittanceLinearResolutionResults(lfNetwork, directResolution, homopolarResolution, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
+        processAdmittanceLinearResolutionResults(lfNetwork, directResolution, homopolarResolution, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
+        processAdmittanceLinearResolutionResults(lfNetwork, directResolution, homopolarResolution, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_COMMON_SUPPORT);
     }
 
     public void processAdmittanceLinearResolutionResults(LfNetwork lfNetwork, ImpedanceLinearResolution directResolution,
@@ -112,10 +112,10 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
 
                 ShortCircuitResult res;
 
-                if (shortCircuitType == ShortCircuitFault.ShortCircuitType.MONOPHASED
-                        || shortCircuitType == ShortCircuitFault.ShortCircuitType.BIPHASED
-                        || shortCircuitType == ShortCircuitFault.ShortCircuitType.BIPHASED_GROUND) {
-                    if (shortCircuitType == ShortCircuitFault.ShortCircuitType.MONOPHASED) {
+                if (shortCircuitType == ShortCircuitFault.ShortCircuitType.SINGLE_PHASE
+                        || shortCircuitType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE
+                        || shortCircuitType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION) {
+                    if (shortCircuitType == ShortCircuitFault.ShortCircuitType.SINGLE_PHASE) {
                         MonophasedShortCircuitCalculator monophasedCalculator = new MonophasedShortCircuitCalculator(zdf, zof, scf.getZf(), v1dInit);
                         monophasedCalculator.computeCurrents();
 
@@ -123,7 +123,7 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                         id = monophasedCalculator.getId();
                         ii = monophasedCalculator.getIi();
 
-                    } else if (shortCircuitType == ShortCircuitFault.ShortCircuitType.BIPHASED) {
+                    } else if (shortCircuitType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE) {
                         BiphasedShortCircuitCalculator biphasedCalculator = new BiphasedShortCircuitCalculator(zdf, zof, scf.getZf(), v1dInit);
                         biphasedCalculator.computeCurrents();
 
@@ -146,7 +146,7 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                     res.updateFeedersResult(shortCircuitParameters, openShortCircuitParameters);
                     resultsPerFault.put(scf, res);
 
-                } else if (shortCircuitType == ShortCircuitFault.ShortCircuitType.BIPHASED_COMMON_SUPPORT) {
+                } else if (shortCircuitType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_COMMON_SUPPORT) {
 
                     int numBiphasedResult = 0;
                     TwoBusImpedanceLinearResolutionResult biphasedHomopolarResult;
@@ -166,20 +166,20 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                             Complex zd21 = biphasedDirectResult.getZ21();
 
                             BiphasedCommonSupportShortCircuitCalculator biCsSc;
-                            if (scf.getBiphasedType() == ShortCircuitFault.ShortCircuitBiphasedType.C1_A2) {
+                            if (scf.getCommonSupportPhasePair() == ShortCircuitFault.CommonSupportPhasePair.C1_A2) {
                                 biCsSc = new BiphasedC1A2Calculator(zdf, zof, scf.getZf(), v1dInit, biphasedDirectResult.getV2(),
                                         zo12, zo22, zo21,
                                         zd12, zd22, zd21);
-                            } else if (scf.getBiphasedType() == ShortCircuitFault.ShortCircuitBiphasedType.C1_B2) {
+                            } else if (scf.getCommonSupportPhasePair() == ShortCircuitFault.CommonSupportPhasePair.C1_B2) {
                                 biCsSc = new BiphasedC1B2Calculator(zdf, zof, scf.getZf(), v1dInit, biphasedDirectResult.getV2(),
                                         zo12, zo22, zo21,
                                         zd12, zd22, zd21);
-                            } else if (scf.getBiphasedType() == ShortCircuitFault.ShortCircuitBiphasedType.C1_C2) {
+                            } else if (scf.getCommonSupportPhasePair() == ShortCircuitFault.CommonSupportPhasePair.C1_C2) {
                                 biCsSc = new BiphasedC1C2Calculator(zdf, zof, scf.getZf(), v1dInit, biphasedDirectResult.getV2(),
                                         zo12, zo22, zo21,
                                         zd12, zd22, zd21);
                             } else {
-                                throw new IllegalArgumentException(" short circuit fault of type : " + scf.getBiphasedType() + " not yet handled");
+                                throw new IllegalArgumentException(" short circuit fault of type : " + scf.getCommonSupportPhasePair() + " not yet handled");
                             }
 
                             Complex v2dInit = biphasedDirectResult.getV2();

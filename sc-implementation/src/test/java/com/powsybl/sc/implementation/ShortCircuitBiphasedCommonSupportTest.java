@@ -39,7 +39,7 @@ class ShortCircuitBiphasedCommonSupportTest {
 
         Network network = ReferenceNetwork.create6NodesIec9094();
 
-        ShortCircuitFault sc1 = createZeroImpedanceBiphasedCommonSupportFault("B2", "B3", "sc1", "B2", ShortCircuitFault.ShortCircuitBiphasedType.C1_A2);
+        ShortCircuitFault sc1 = createZeroImpedanceBiphasedCommonSupportFault("B2", "B3", "sc1", "B2", ShortCircuitFault.CommonSupportPhasePair.C1_A2);
         List<ShortCircuitFault> faultList = List.of(sc1);
 
         ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, faultList, new ShortCircuitNormIec());
@@ -54,9 +54,9 @@ class ShortCircuitBiphasedCommonSupportTest {
     void shortCircuitIec31MultiBiphasedCommonSupport() {
 
         Network network = ReferenceNetwork.create6NodesIec9094();
-        ShortCircuitFault sc1 = createZeroImpedanceBiphasedCommonSupportFault("B2", "B3", "sc1", "B2", ShortCircuitFault.ShortCircuitBiphasedType.C1_B2);
-        ShortCircuitFault sc2 = createZeroImpedanceBiphasedCommonSupportFault("B4", "B5", "sc2", "B4", ShortCircuitFault.ShortCircuitBiphasedType.C1_C2);
-        // TODO : a list that contains BIPHASED_COMMON_SUPPORT with the same nodes is not supported yet : FIX_ME
+        ShortCircuitFault sc1 = createZeroImpedanceBiphasedCommonSupportFault("B2", "B3", "sc1", "B2", ShortCircuitFault.CommonSupportPhasePair.C1_B2);
+        ShortCircuitFault sc2 = createZeroImpedanceBiphasedCommonSupportFault("B4", "B5", "sc2", "B4", ShortCircuitFault.CommonSupportPhasePair.C1_C2);
+        // TODO : a list that contains LINE_TO_LINE_COMMON_SUPPORT with the same nodes is not supported yet : FIX_ME
         List<ShortCircuitFault> faultList = List.of(sc1, sc2);
 
         ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, faultList, new ShortCircuitNormIec());
@@ -74,9 +74,9 @@ class ShortCircuitBiphasedCommonSupportTest {
     }
 
     private static ShortCircuitFault createZeroImpedanceBiphasedCommonSupportFault(String busId1, String busId2, String id, String elementId,
-                                                                                   ShortCircuitFault.ShortCircuitBiphasedType biphasedType) {
+                                                                                   ShortCircuitFault.CommonSupportPhasePair commonSupportPhasePair) {
         return new ShortCircuitFault(busId1, busId2, id, elementId, new ShortCircuitFaultImpedance(Complex.ZERO),
-                ShortCircuitFault.ShortCircuitType.BIPHASED_COMMON_SUPPORT, biphasedType);
+                ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_COMMON_SUPPORT, commonSupportPhasePair);
     }
 
 }

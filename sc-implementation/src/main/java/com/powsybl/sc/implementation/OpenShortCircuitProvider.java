@@ -224,9 +224,9 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
             }
             ShortCircuitFault.ShortCircuitType scType = toShortCircuitType(fault);
             if (scType != null) {
-                if (scType == ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND) {
+                if (scType == ShortCircuitFault.ShortCircuitType.THREE_PHASE) {
                     existBalancedFaults = true;
-                } else if (scType == ShortCircuitFault.ShortCircuitType.MONOPHASED) {
+                } else if (scType == ShortCircuitFault.ShortCircuitType.SINGLE_PHASE) {
                     existUnbalancedFaults = true;
                 }
                 try {
@@ -255,8 +255,8 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
 
     private static ShortCircuitFault.ShortCircuitType toShortCircuitType(Fault fault) {
         return switch (fault.getFaultType()) {
-            case THREE_PHASE -> ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND;
-            case SINGLE_PHASE -> ShortCircuitFault.ShortCircuitType.MONOPHASED;
+            case THREE_PHASE -> ShortCircuitFault.ShortCircuitType.THREE_PHASE;
+            case SINGLE_PHASE -> ShortCircuitFault.ShortCircuitType.SINGLE_PHASE;
             default -> {
                 LOGGER.warn("Short circuit of unknown type, fault: {} is ignored", fault.getId());
                 yield null;

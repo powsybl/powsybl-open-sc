@@ -69,7 +69,7 @@ class ShortCircuitBiphasedTest {
     }
 
     private static ShortCircuitFault createBiphasedFault(String id, String busId, ShortCircuitFaultImpedance impedance) {
-        return new ShortCircuitFault(busId, id, busId, impedance, ShortCircuitFault.ShortCircuitType.BIPHASED);
+        return new ShortCircuitFault(busId, id, busId, impedance, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
     }
 
     private static double getIk(ShortCircuitUnbalancedEngine scbEngine, ShortCircuitFault fault) {

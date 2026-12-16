@@ -30,16 +30,16 @@ public class ShortCircuitFault {
      * Biphased common support fault, tying together two buses.
      */
     public ShortCircuitFault(String busLocation, String secondBiphasedBusLocation, String faultId, String elementId,
-                             ShortCircuitFaultImpedance zf, ShortCircuitType type, ShortCircuitBiphasedType biphasedType) {
-        if (type != ShortCircuitType.BIPHASED_COMMON_SUPPORT) {
-            throw new IllegalArgumentException("ShortCircuitType must be BIPHASED_COMMON_SUPPORT for a bi-phased common support fault, got" + type);
+                             ShortCircuitFaultImpedance zf, ShortCircuitType type, CommonSupportPhasePair commonSupportPhasePair) {
+        if (type != ShortCircuitType.LINE_TO_LINE_COMMON_SUPPORT) {
+            throw new IllegalArgumentException("ShortCircuitType must be LINE_TO_LINE_COMMON_SUPPORT for a bi-phased common support fault, got" + type);
         }
         this.location = new CalculationLocation(busLocation, secondBiphasedBusLocation);
         this.zf = zf;
         this.type = type;
         this.faultId = faultId;
         this.elementId = elementId;
-        this.biphasedType = biphasedType;
+        this.commonSupportPhasePair = commonSupportPhasePair;
         this.shortCircuitFaultType = ShortCircuitFaultType.BUS;
     }
 
@@ -61,14 +61,14 @@ public class ShortCircuitFault {
     }
 
     public enum ShortCircuitType {
-        TRIPHASED_GROUND,
-        BIPHASED,
-        BIPHASED_GROUND,
-        BIPHASED_COMMON_SUPPORT,
-        MONOPHASED
+        THREE_PHASE,
+        SINGLE_PHASE,
+        LINE_TO_LINE,
+        LINE_TO_LINE_WITH_EARTH_CONNECTION,
+        LINE_TO_LINE_COMMON_SUPPORT
     }
 
-    public enum ShortCircuitBiphasedType {
+    public enum CommonSupportPhasePair {
         C1_C2,
         C1_B2,
         C1_A2
@@ -86,7 +86,7 @@ public class ShortCircuitFault {
 
     private final ShortCircuitFaultType shortCircuitFaultType;
 
-    private ShortCircuitBiphasedType biphasedType;
+    private CommonSupportPhasePair commonSupportPhasePair;
 
     public ShortCircuitType getType() {
         return type;
@@ -96,8 +96,8 @@ public class ShortCircuitFault {
         return zf;
     }
 
-    public ShortCircuitBiphasedType getBiphasedType() {
-        return biphasedType;
+    public CommonSupportPhasePair getCommonSupportPhasePair() {
+        return commonSupportPhasePair;
     }
 
     public String getFaultId() {

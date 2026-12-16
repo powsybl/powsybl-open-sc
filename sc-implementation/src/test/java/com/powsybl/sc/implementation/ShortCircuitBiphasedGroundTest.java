@@ -66,7 +66,7 @@ class ShortCircuitBiphasedGroundTest {
     }
 
     private static ShortCircuitFault createBiphasedGroundFault(String id, String busId, ShortCircuitFaultImpedance impedance) {
-        return new ShortCircuitFault(busId, id, busId, impedance, ShortCircuitFault.ShortCircuitType.BIPHASED_GROUND);
+        return new ShortCircuitFault(busId, id, busId, impedance, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
     }
 
     private static double getIk(ShortCircuitUnbalancedEngine scbEngine, ShortCircuitFault fault) {

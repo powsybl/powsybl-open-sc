@@ -235,7 +235,7 @@ public class ShortCircuitResult {
                 resultDirectBus1Feeders.addItofeedersSum(di1);
                 resultDirectBus2Feeders.addItofeedersSum(di2);
 
-                if (shortCircuitFault.getType() == TRIPHASED_GROUND) {
+                if (shortCircuitFault.getType() == THREE_PHASE) {
                     branchDi1.put(branch, new FortescueValue(di1.abs(), di1.getArgument()));
                     branchDi2.put(branch, new FortescueValue(di2.abs(), di2.getArgument()));
 
@@ -299,7 +299,7 @@ public class ShortCircuitResult {
             FeedersAtBusResult feedersAtBusResultDirect = new FeedersAtBusResult(busFeedersDirect);
             feedersResultDirect.put(bus, feedersAtBusResultDirect);
 
-            if (shortCircuitFault.getType() == TRIPHASED_GROUND) {
+            if (shortCircuitFault.getType() == THREE_PHASE) {
                 continue;
             }
 
@@ -324,7 +324,7 @@ public class ShortCircuitResult {
             FeedersAtBusResult busFeedersDirect = feedersResultDirect.get(bus);
             busFeedersDirect.updateContributions();
 
-            if (shortCircuitFault.getType() == TRIPHASED_GROUND) {
+            if (shortCircuitFault.getType() == THREE_PHASE) {
                 continue;
             }
 
@@ -462,10 +462,10 @@ public class ShortCircuitResult {
     public Complex getIk() {
         ShortCircuitFault.ShortCircuitType faultType = shortCircuitFault.getType();
         return switch (faultType) {
-            case MONOPHASED -> getIk1pp();
-            case TRIPHASED_GROUND -> getIkpp();
-            case BIPHASED -> getIk2pp();
-            case BIPHASED_GROUND -> getIke2epp();
+            case SINGLE_PHASE -> getIk1pp();
+            case THREE_PHASE -> getIkpp();
+            case LINE_TO_LINE -> getIk2pp();
+            case LINE_TO_LINE_WITH_EARTH_CONNECTION -> getIke2epp();
             default -> throw new UnsupportedOperationException("Ik not available for fault type " + faultType);
         };
     }
@@ -487,7 +487,7 @@ public class ShortCircuitResult {
     }
 
     public Complex getIk2pp() {
-        // for a biphased fault (no ground), by definition Ik2" = c * Un / abs(Zd + Zi + Zf)
+        // for a LINE_TO_LINE fault (no ground), by definition Ik2" = c * Un / abs(Zd + Zi + Zf)
         // given that Ib = j * sqrt(3) * tM * [Vinit] / (Zdf + Zif +Zf)  and that Id = Ib * j / sqrt(3) we have Ik2" = c * Id
         double c = norm.getCmaxVoltageFactor(lfBus.getNominalV());
         Complex id = ComplexUtils.polar2Complex(iFortescue.getPositiveMagnitude(), iFortescue.getPositiveAngle());
@@ -495,7 +495,7 @@ public class ShortCircuitResult {
     }
 
     public Complex getIk2el2pp() {
-        // for a biphased ground fault , by definition Ik2EL2" = c * Ib / sqrt(3)
+        // for a LINE_TO_LINE ground fault , by definition Ik2EL2" = c * Ib / sqrt(3)
         // given that Ib = Io + a².Id + a.Ii
         Complex a = new Complex(-0.5, FastMath.sqrt(3.) / 2);
         double c = norm.getCmaxVoltageFactor(lfBus.getNominalV());
@@ -507,7 +507,7 @@ public class ShortCircuitResult {
     }
 
     public Complex getIk2el3pp() {
-        // for a biphased ground fault , by definition Ik2EL3" = c * Ic / sqrt(3)
+        // for a LINE_TO_LINE ground fault , by definition Ik2EL3" = c * Ic / sqrt(3)
         // given that Ic = Io + a.Id + a².Ii
         Complex a = new Complex(-0.5, FastMath.sqrt(3.) / 2);
         double c = norm.getCmaxVoltageFactor(lfBus.getNominalV());

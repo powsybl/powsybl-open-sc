@@ -78,14 +78,14 @@ public class ShortCircuitMonophasedTest {
 
         // additional faults
         ShortCircuitFaultImpedance scz = new ShortCircuitFaultImpedance(Complex.ZERO);
-        ShortCircuitFault sc5 = new ShortCircuitFault("B2", "sc5", "B2", scz, ShortCircuitFault.ShortCircuitType.BIPHASED);
-        ShortCircuitFault sc6 = new ShortCircuitFault("B3", "sc6", "B3", scz, ShortCircuitFault.ShortCircuitType.BIPHASED_GROUND);
+        ShortCircuitFault sc5 = new ShortCircuitFault("B2", "sc5", "B2", scz, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
+        ShortCircuitFault sc6 = new ShortCircuitFault("B3", "sc6", "B3", scz, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
 
         // additional faults with fault impedance
         Complex zFault2 = new Complex(0.0004, 0.0001);
         ShortCircuitFaultImpedance scz2 = new ShortCircuitFaultImpedance(zFault2, zFault2.multiply(3.), zFault2.multiply(4.));
-        ShortCircuitFault sc7 = new ShortCircuitFault("B2", "sc5z", "B2", scz2, ShortCircuitFault.ShortCircuitType.BIPHASED);
-        ShortCircuitFault sc8 = new ShortCircuitFault("B3", "sc6z", "B3", scz2, ShortCircuitFault.ShortCircuitType.BIPHASED_GROUND);
+        ShortCircuitFault sc7 = new ShortCircuitFault("B2", "sc5z", "B2", scz2, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
+        ShortCircuitFault sc8 = new ShortCircuitFault("B3", "sc6z", "B3", scz2, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
 
         List<ShortCircuitFault> faultList = List.of(sc1, sc2, sc3, sc4, sc5, sc6, sc7, sc8);
 
@@ -105,8 +105,8 @@ public class ShortCircuitMonophasedTest {
         assertEquals(17.0452, values.get("sc4"), 0.00001); // bus 5 : expected doc value : 17.0452 kA
 
         // test to check that non monophased faults does not have an impact on monophased results
-        assertEquals(27.524923816893264, values.get("sc5"), 0.00001); // biphased not in ref doc
-        assertEquals(7.078052952491013, values.get("sc6"), 0.00001); // biphased not in ref doc
+        assertEquals(27.524923816893264, values.get("sc5"), 0.00001); // LINE_TO_LINE not in ref doc
+        assertEquals(7.078052952491013, values.get("sc6"), 0.00001); // LINE_TO_LINE not in ref doc
 
         assertEquals(27.215335984438305, values.get("sc5z"), 0.00001);
         assertEquals(7.076191397298427, values.get("sc6z"), 0.00001);
@@ -157,7 +157,7 @@ public class ShortCircuitMonophasedTest {
         network.getGenerator("GB").newExtension(GeneratorFortescueTypeAdder.class)
                 .add();
 
-        ShortCircuitFault sc1 = new ShortCircuitFault("BP", "sc1", "BP", new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.MONOPHASED);
+        ShortCircuitFault sc1 = new ShortCircuitFault("BP", "sc1", "BP", new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.SINGLE_PHASE);
         List<ShortCircuitFault> faultList = List.of(sc1);
 
         scp.setInitialVoltageProfileMode(InitialVoltageProfileMode.PREVIOUS_VALUE);
@@ -173,7 +173,7 @@ public class ShortCircuitMonophasedTest {
     }
 
     private static ShortCircuitFault createZeroImpedanceMonophasedFault(String id, String busId) {
-        return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.MONOPHASED);
+        return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.SINGLE_PHASE);
     }
 
     public static Network createGiard(NetworkFactory networkFactory) {

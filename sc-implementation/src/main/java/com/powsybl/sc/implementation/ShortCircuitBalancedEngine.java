@@ -39,7 +39,7 @@ public class ShortCircuitBalancedEngine extends AbstractShortCircuitEngine {
 
         // building a contingency list with all voltage levels
         if (openShortCircuitParameters.getShortCircuitAnalysisType() == ShortCircuitAnalysisType.SYSTEMATIC) {
-            buildSystematicList(ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND);
+            buildSystematicList(ShortCircuitFault.ShortCircuitType.THREE_PHASE);
         }
 
         buildFaultListsFromInputs();
