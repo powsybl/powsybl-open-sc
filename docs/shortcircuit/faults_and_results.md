@@ -16,8 +16,8 @@ The fault impedance to ground is built from `rToGround` and `xToGround`, in Ohm:
 
 It is converted to per-unit with the nominal voltage of the faulted bus.
 
-Phase-to-phase faults, phase-to-phase to ground faults and faults on two buses at the same time (biphased common
-support) are implemented in the engines, but are not yet reachable through the `ShortCircuitAnalysis` API.
+Phase-to-phase faults, phase-to-phase to ground faults and faults on two buses at the same time (line-to-line
+common support) are implemented in the engines, but are not yet reachable through the `ShortCircuitAnalysis` API.
 See [Advanced programming](../advanced_programming/index.md).
 
 ## Results
