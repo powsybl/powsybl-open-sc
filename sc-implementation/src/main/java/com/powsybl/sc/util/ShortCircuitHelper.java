@@ -26,7 +26,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
-import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * @author Thoi-Nay Vo <thoi-nay.vo at artelys.com>
@@ -35,31 +35,6 @@ public final class ShortCircuitHelper {
     private static final Logger LOGGER = LoggerFactory.getLogger(ShortCircuitHelper.class);
 
     private ShortCircuitHelper() {
-    }
-
-    public static Predicate<LfBus> createInnerZonePredicate(Network network, Set<String> innerZoneBusIds) {
-        if (innerZoneBusIds.isEmpty()) {
-            return lfBus -> true;
-        }
-        Set<String> innerZoneLfBusIds = getLfBusIdsFromIidmBusId(network, innerZoneBusIds);
-        return lfBus -> innerZoneLfBusIds.contains(lfBus.getId());
-    }
-
-    public static Set<String> getLfBusIdsFromIidmBusId(Network network, Set<String> innerZoneBusIds) {
-        Set<String> lfBusIds = new HashSet<>();
-        for (String busId : innerZoneBusIds) {
-            Bus busBreakerBus = network.getBusBreakerView().getBus(busId);
-            if (busBreakerBus == null) {
-                // the provider removes unknown buses beforehand, but the engines can be used directly
-                LOGGER.warn("Inner zone bus {} not found in the network, it is ignored", busId);
-                continue;
-            }
-            Bus mergedBus = busBreakerBus.getVoltageLevel().getBusView().getMergedBus(busId);
-            if (mergedBus != null) {
-                lfBusIds.add(mergedBus.getId());
-            }
-        }
-        return lfBusIds;
     }
 
     public static OpenShortCircuitParameters getOrDefaultOpenScParameters(ShortCircuitParameters scParameters) {
@@ -72,36 +47,54 @@ public final class ShortCircuitHelper {
         return openScParameters;
     }
 
-    public static boolean isGeneratorSelected(LfGenerator generator, OpenShortCircuitParameters parameters, Network network,
-                                              Predicate<LfBus> innerZone) {
-        GeneratorSelectionMode innerZoneMode = parameters.getInnerZoneGeneratorSelectionMode();
-        GeneratorSelectionMode outerZoneMode = parameters.getOuterZoneGeneratorSelectionMode();
-        boolean inInnerZone = innerZone.test(generator.getBus());
+    public static Set<String> getBusIdsFromLfBus(Network network, LfBus lfBus) {
+        Bus mergedBus = network.getBusView().getBus(lfBus.getId());
+        if (mergedBus == null) {
+            return Collections.emptySet();
+        } else {
+            return mergedBus.getVoltageLevel().getBusBreakerView().getBusesFromBusViewBusId(mergedBus.getId()).stream().map(Bus::getId).collect(Collectors.toSet());
+        }
+    }
 
-        GeneratorSelectionMode mode = inInnerZone ? innerZoneMode : outerZoneMode;
+    public static boolean isBusInInnerZone(Set<String> busIds, Set<String> innerZoneIds) {
+        if (innerZoneIds.isEmpty()) {
+            return true;
+        }
+
+        return !Collections.disjoint(innerZoneIds, busIds);
+    }
+
+    private static boolean isGenInInnerZone(Generator generator, OpenShortCircuitParameters parameters) {
+        Set<String> innerZone = parameters.getInnerZoneBusIds();
+        if (innerZone.isEmpty()) {
+            return true;
+        }
+
+        return innerZone.contains(generator.getTerminal().getBusBreakerView().getBus().getId());
+    }
+
+    public static boolean isGeneratorSelected(LfGenerator generator, OpenShortCircuitParameters parameters, Network network) {
+        return isGeneratorSelected(network.getGenerator(generator.getOriginalId()), parameters);
+    }
+
+    public static boolean isGeneratorSelected(Generator generator, OpenShortCircuitParameters parameters) {
+        boolean inInnerZone = isGenInInnerZone(generator, parameters);
+        GeneratorSelectionMode mode = inInnerZone ? parameters.getInnerZoneGeneratorSelectionMode() : parameters.getOuterZoneGeneratorSelectionMode();
         if (mode == GeneratorSelectionMode.ALL) {
             return true;
         }
-
         // Synchronous condensers always contribute to the fault current, whatever their active power
-        Generator iidmGenerator = network.getGenerator(generator.getOriginalId());
-        if (iidmGenerator == null) {
-            return false;
-        }
-        if (iidmGenerator.isCondenser()) {
+        if (generator.isCondenser()) {
             return true;
         }
 
-        double innerZoneThreshold = parameters.getInnerZoneGeneratorPowerThreshold();
-        double outerZoneThreshold = parameters.getOuterZoneGeneratorPowerThreshold();
+        double threshold = inInnerZone ? parameters.getInnerZoneGeneratorPowerThreshold() : parameters.getOuterZoneGeneratorPowerThreshold();
 
-        double threshold = inInnerZone ? innerZoneThreshold : outerZoneThreshold;
-
-        double absGeneratorPMw = Math.abs(iidmGenerator.getTargetP());
+        double absGeneratorPMw = Math.abs(generator.getTargetP());
         boolean running = absGeneratorPMw > threshold;
         if (!running) {
             LOGGER.info("Generator {} is not running (|P| = {} MW <= threshold {} MW) and is not taken into account",
-                    generator.getOriginalId(), absGeneratorPMw, threshold);
+                    generator.getId(), absGeneratorPMw, threshold);
         }
         return running;
     }
@@ -120,25 +113,33 @@ public final class ShortCircuitHelper {
     public static List<Complex> fillInitialVoltages(LfNetwork lfNetwork, ShortCircuitParameters shortCircuitParameters) {
         List<Complex> initialVs = new ArrayList<>(lfNetwork.getBuses().size());
         for (LfBus lfBus : lfNetwork.getBuses()) {
-            initialVs.add(lfBus.getNum(), computeBusInitialVoltage(lfBus, shortCircuitParameters));
+            initialVs.add(lfBus.getNum(), computeLfBusInitialVoltage(lfBus, shortCircuitParameters));
         }
         return initialVs;
     }
 
-    private static Complex computeBusInitialVoltage(LfBus bus, ShortCircuitParameters shortCircuitParameters) {
+    public static Complex computeBusInitialVoltage(Bus bus, ShortCircuitParameters shortCircuitParameters) {
+        double nominalV = bus.getVoltageLevel().getNominalV();
+        return computeInitialVoltage(bus.getV() / nominalV, Math.toRadians(bus.getAngle()), nominalV, shortCircuitParameters);
+    }
+
+    private static Complex computeLfBusInitialVoltage(LfBus bus, ShortCircuitParameters shortCircuitParameters) {
+        return computeInitialVoltage(bus.getV(), bus.getAngle(), bus.getNominalV(), shortCircuitParameters);
+    }
+
+    private static Complex computeInitialVoltage(double v, double phi, double nominalV, ShortCircuitParameters shortCircuitParameters) {
         return switch (shortCircuitParameters.getInitialVoltageProfileMode()) {
-            case PREVIOUS_VALUE -> ComplexUtils.polar2Complex(bus.getV(), bus.getAngle());
-            case CONFIGURED -> computeVoltageUsingRanges(bus, shortCircuitParameters);
+            case PREVIOUS_VALUE -> ComplexUtils.polar2Complex(v, phi);
+            case CONFIGURED -> computeVoltageUsingRanges(nominalV, shortCircuitParameters);
             case NOMINAL -> Complex.ONE;
         };
     }
 
-    private static Complex computeVoltageUsingRanges(LfBus bus, ShortCircuitParameters shortCircuitParameters) {
+    private static Complex computeVoltageUsingRanges(double nominalV, ShortCircuitParameters shortCircuitParameters) {
         Complex v = new Complex(1.); // If bus nominal voltage is outside every range, it takes default value 1 pu
 
-        double nominalV = bus.getNominalV();
         for (VoltageRange range : shortCircuitParameters.getVoltageRanges()) {
-            if (bus.getNominalV() >= range.getMinimumNominalVoltage() && bus.getNominalV() <= range.getMaximumNominalVoltage()) {
+            if (nominalV >= range.getMinimumNominalVoltage() && nominalV <= range.getMaximumNominalVoltage()) {
                 double voltage = Double.isNaN(range.getVoltage()) ? 1.0 : range.getVoltage() / nominalV;
                 voltage *= Double.isNaN(range.getRangeCoefficient()) ? 1.0 : range.getRangeCoefficient();
                 return new Complex(voltage);

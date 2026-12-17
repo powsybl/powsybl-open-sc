@@ -7,29 +7,13 @@
  */
 package com.powsybl.sc.util;
 
-import com.powsybl.openloadflow.network.LfBus;
+import com.powsybl.iidm.network.Bus;
 
 import java.util.List;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-public class FeedersAtBus {
+public record FeedersAtBus(List<Feeder> feeders, Bus feedersBus) {
 
-    private final List<Feeder> feeders;
-
-    private final LfBus feedersBus;
-
-    public FeedersAtBus(List<Feeder> feeders, LfBus bus) {
-        this.feeders = feeders;
-        this.feedersBus = bus;
-    }
-
-    public List<Feeder> getFeeders() {
-        return feeders;
-    }
-
-    public LfBus getFeedersBus() {
-        return feedersBus;
-    }
 }

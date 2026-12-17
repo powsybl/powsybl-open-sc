@@ -7,11 +7,8 @@
  */
 package com.powsybl.sc.util;
 
-import com.powsybl.iidm.network.Branch;
-import com.powsybl.iidm.network.Network;
-import com.powsybl.iidm.network.ThreeSides;
+import com.powsybl.iidm.network.*;
 import com.powsybl.openloadflow.network.LfBranch;
-import com.powsybl.openloadflow.network.LfBus;
 import org.apache.commons.math3.complex.Complex;
 
 import static com.powsybl.openloadflow.util.PerUnit.SB;
@@ -21,12 +18,10 @@ import static com.powsybl.openloadflow.util.PerUnit.SB;
  */
 public class BranchFeeder extends AbstractFeeder {
 
-    private final LfBranch lfBranch;
     private final ThreeSides side;
 
-    public BranchFeeder(Complex zFeeder, LfBranch branch, ThreeSides side) {
-        super(zFeeder, branch.getId());
-        this.lfBranch = branch;
+    public BranchFeeder(Complex yFeeder, LfBranch lfBranch, ThreeSides side) {
+        super(yFeeder, lfBranch.getId());
         this.side = side;
     }
 
@@ -42,30 +37,23 @@ public class BranchFeeder extends AbstractFeeder {
 
     @Override
     public Complex getInitialCurrentContribution(Network network) {
-        LfBus bus = null;
-        double p = 0;
-        double q = 0;
+        Terminal terminal = null;
 
-        // TODO: Two current limitations:
-        //  1. We use the LfNetwork to build the feeders
-        //  2. LfBranch is not holding P and Q load flow results
-        //  We should use the Network to create the feeders
-        //  Reaching Branch through Feeder Id's is ugly and dangerous
         Branch<?> branch = network.getBranch(id);
         if (side == ThreeSides.ONE) {
-            bus = lfBranch.getBus1();
-            p = branch.getTerminal1().getP() / SB; // pu
-            q = branch.getTerminal1().getQ() / SB; // pu
+            terminal = branch.getTerminal1();
         }
         if (side == ThreeSides.TWO) {
-            bus = lfBranch.getBus2();
-            p = branch.getTerminal2().getP() / SB; // pu
-            q = branch.getTerminal2().getQ() / SB; // pu
+            terminal = branch.getTerminal2();
         }
-        assert bus != null;
 
-        double v = bus.getV(); // pu
-        double phi = bus.getAngle(); // Rad
+        assert terminal != null;
+        Bus bus = terminal.getBusBreakerView().getBus();
+        double p = terminal.getP() / SB; // pu
+        double q = terminal.getQ() / SB; // pu
+
+        double v = bus.getV() / terminal.getVoltageLevel().getNominalV(); // pu
+        double phi = Math.toRadians(bus.getAngle()); // Rad
 
         return computeCurrent(v, phi, p, q);
     }

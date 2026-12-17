@@ -31,12 +31,10 @@ import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static com.powsybl.openloadflow.util.PerUnit.SB;
-import static com.powsybl.sc.util.ShortCircuitHelper.createInnerZonePredicate;
-import static com.powsybl.sc.util.ShortCircuitHelper.getOrDefaultOpenScParameters;
+import static com.powsybl.sc.util.ShortCircuitHelper.*;
 import static org.apache.commons.math3.complex.ComplexUtils.polar2Complex;
 
 /**
@@ -117,7 +115,6 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
         engine.run();
         ShortCircuitParameters shortCircuitParameters = engine.getShortCircuitParameters();
         OpenShortCircuitParameters openScParameters = shortCircuitParameters.getExtension(OpenShortCircuitParameters.class);
-        Predicate<LfBus> innerZone = createInnerZonePredicate(network, openScParameters.getInnerZoneBusIds());
 
         // the results per faults might be inconsistent if many buses per voltage level
         // TODO : see how this could be improved by allowing results per electrical bus on the short circuit provider
@@ -138,8 +135,8 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
 
             List<ShortCircuitBusResults> busResults = new ArrayList<>();
             if (shortCircuitParameters.isWithVoltageResult()) {
-                fillBusResults(engine.getLfNetwork(), busResults, scResult, engine.getInitialVoltages(),
-                        shortCircuitParameters.getMinVoltageDropProportionalThreshold(), innerZone);
+                fillBusResults(network, engine.getLfNetwork(), busResults, scResult, engine.getInitialVoltages(),
+                        shortCircuitParameters.getMinVoltageDropProportionalThreshold(), openScParameters.getInnerZoneBusIds());
             }
             MagnitudeFaultResult magnitudeFaultResult = new MagnitudeFaultResult(fault, 0., feederResults,
                     limitViolations, iccMagnitude, voltage, busResults, Duration.ZERO, FaultResult.Status.SUCCESS);
@@ -181,26 +178,36 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
         }
     }
 
-    private void fillBusResults(LfNetwork lfNetwork, List<ShortCircuitBusResults> busResults, ShortCircuitResult scResult,
-                                List<Complex> initialVoltages, double minVoltDropProportional, Predicate<LfBus> innerZone) {
+    private void fillBusResults(Network network, LfNetwork lfNetwork, List<ShortCircuitBusResults> busResults, ShortCircuitResult scResult,
+                                List<Complex> initialVoltages, double minVoltDropProportional, Set<String> innerZone) {
         List<FortescueValue> dVoltages = scResult.getBusNum2Dv();
         for (LfBus lfBus : lfNetwork.getBuses()) {
-            if (innerZone.test(lfBus)) {
-                int num = lfBus.getNum();
-                Complex initialVpu = initialVoltages.get(num);
-                Complex dVpu = polar2Complex(dVoltages.get(num).getPositiveMagnitude(), dVoltages.get(num).getPositiveAngle());
-                double voltageDropProportional = dVpu.abs() / initialVpu.abs();
-                Complex finalVpu = initialVpu.add(dVpu);
+            Set<String> busIds = getBusIdsFromLfBus(network, lfBus);
+            if (!isBusInInnerZone(busIds, innerZone)) {
+                continue;
+            }
 
-                if (voltageDropProportional >= minVoltDropProportional) {
-                    String voltLevelId = lfBus.getVoltageLevelId();
-                    String busId = lfBus.getId();
-                    double nominalV = lfBus.getNominalV();
-                    double initialV = nominalV * initialVpu.abs();
-                    double finalV = nominalV * finalVpu.abs();
-                    MagnitudeShortCircuitBusResults result = new MagnitudeShortCircuitBusResults(voltLevelId, busId, initialV, finalV, voltageDropProportional);
-                    busResults.add(result);
-                }
+            int num = lfBus.getNum();
+            Complex initialVpu = initialVoltages.get(num);
+            Complex dVpu = polar2Complex(dVoltages.get(num).getPositiveMagnitude(), dVoltages.get(num).getPositiveAngle());
+            double voltageDropProportional = dVpu.abs() / initialVpu.abs();
+            Complex finalVpu = initialVpu.add(dVpu);
+
+            if (voltageDropProportional >= minVoltDropProportional) {
+                String voltLevelId = lfBus.getVoltageLevelId();
+                double nominalV = lfBus.getNominalV();
+                double initialV = nominalV * initialVpu.abs();
+                double finalV = nominalV * finalVpu.abs();
+
+                // Only write results for iidm buses with iidm ids in inner zone
+                busIds.forEach(id -> {
+                    Bus bus = network.getBusBreakerView().getBus(id);
+                    if (innerZone.isEmpty() || innerZone.contains(id)) {
+                        String busId = bus.getId();
+                        MagnitudeShortCircuitBusResults result = new MagnitudeShortCircuitBusResults(voltLevelId, busId, initialV, finalV, voltageDropProportional);
+                        busResults.add(result);
+                    }
+                });
             }
         }
     }

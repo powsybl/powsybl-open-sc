@@ -8,16 +8,12 @@
 package com.powsybl.sc.implementation;
 
 import com.powsybl.commons.PowsyblException;
-import com.powsybl.iidm.network.Branch;
-import com.powsybl.iidm.network.Bus;
-import com.powsybl.iidm.network.Network;
-import com.powsybl.iidm.network.ThreeWindingsTransformer;
+import com.powsybl.iidm.network.*;
 import com.powsybl.openloadflow.ac.AcLoadFlowParameters;
-import com.powsybl.openloadflow.network.LfBus;
 import com.powsybl.openloadflow.network.LfNetwork;
 import com.powsybl.openloadflow.network.impl.LfNetworkLoaderImpl;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
-import com.powsybl.sc.util.CalculationLocation;
+import com.powsybl.sc.util.*;
 import com.powsybl.sc.util.extensions.ShortCircuitExtensions;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
@@ -26,7 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
-import java.util.function.Predicate;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.powsybl.sc.util.ShortCircuitHelper.*;
 
@@ -67,21 +63,23 @@ public abstract class AbstractShortCircuitEngine {
     }
 
     protected void processNetwork() {
-        checkAtLeastOneContributingGenerator(lfNetwork);
+        checkAtLeastOneContributingGenerator(network);
     }
 
     /**
      * Checks that at least one generator contributes to the short-circuit current,
-     * i.e. a generator of the LfNetwork kept by the inner/outer zone selection
+     * i.e. a generator of the Network kept by the inner/outer zone selection
      * (generators whose |P| is not above the zone power threshold are ignored in ABOVE_POWER_THRESHOLD mode).
      */
-    private void checkAtLeastOneContributingGenerator(LfNetwork lfNetwork) {
-        Predicate<LfBus> innerZone = createInnerZonePredicate(network, openShortCircuitParameters.getInnerZoneBusIds());
-        boolean found = lfNetwork.getBuses().stream()
-                .flatMap(bus -> bus.getGenerators().stream())
-                .filter(lfGenerator -> network.getGenerator(lfGenerator.getOriginalId()) != null)
-                .anyMatch(lfGenerator -> isGeneratorSelected(lfGenerator, openShortCircuitParameters, network, innerZone));
-        if (!found) {
+    private void checkAtLeastOneContributingGenerator(Network network) {
+        AtomicBoolean found = new AtomicBoolean(false);
+        for (Generator gen : network.getGenerators()) {
+            if (isGeneratorSelected(gen, openShortCircuitParameters)) {
+                found.set(true);
+                break;
+            }
+        }
+        if (!found.get()) {
             throw new PowsyblException("No generator contributes to the short-circuit current in network '" + network.getId()
                     + "': check the network connectivity and the inner/outer zone generator selection parameters");
         }
@@ -92,7 +90,7 @@ public abstract class AbstractShortCircuitEngine {
         shortCircuitParameters.setWithVoltageResult(false);
         for (Bus bus : network.getBusBreakerView().getBuses()) {
             ShortCircuitFault sc = new ShortCircuitFault(bus.getId(), bus.getId(), bus.getId(),
-                    new ShortCircuitFaultImpedance(new Complex(0.)), type); //TODO : check validity of voltage levels if no connexity
+                    new ShortCircuitFaultImpedance(Complex.ZERO), type); //TODO : check validity of voltage levels if no connexity
             scfSystematic.add(sc);
         }
         shortCircuitFaults = scfSystematic;
@@ -208,6 +206,11 @@ public abstract class AbstractShortCircuitEngine {
 
     public ShortCircuitParameters getShortCircuitParameters() {
         return shortCircuitParameters;
+    }
+
+    protected FeedersAtNetwork createInjectionFeeders(AdmittanceType admittanceType) {
+        return new FeedersCreator(network, admittanceType,
+                shortCircuitParameters, openShortCircuitParameters, shortCircuitNorm.getNormExtensions()).create();
     }
 
     public abstract void run();

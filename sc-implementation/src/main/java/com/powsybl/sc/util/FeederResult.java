@@ -7,7 +7,7 @@
  */
 package com.powsybl.sc.util;
 
-import com.powsybl.openloadflow.network.LfBus;
+import com.powsybl.iidm.network.Bus;
 import org.apache.commons.math3.complex.Complex;
 
 /**
@@ -28,9 +28,9 @@ public class FeederResult {
         iContribution = iContribution.add(i);
     }
 
-    public void printContributions(LfBus bus) {
+    public void printContributions(Bus bus) {
         System.out.println(" ix(" + feeder.getId() + ", " + feeder.getFeederType() + ") = " + iContribution.getReal() + " + j(" + iContribution.getImaginary() + ")  Module I = "
-                + 1000. * 100. / bus.getNominalV() / Math.sqrt(3.) * iContribution.abs());
+                + 1000. * 100. / bus.getVoltageLevel().getNominalV() / Math.sqrt(3.) * iContribution.abs());
     }
 
     public Complex getIContribution() {
