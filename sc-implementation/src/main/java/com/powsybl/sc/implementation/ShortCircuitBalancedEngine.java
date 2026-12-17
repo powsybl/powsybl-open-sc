@@ -27,7 +27,7 @@ import static com.powsybl.sc.util.ShortCircuitHelper.fillInitialVoltages;
  */
 public class ShortCircuitBalancedEngine extends AbstractShortCircuitEngine {
 
-    private FeedersAtLfNetwork directFeeders;
+    private FeedersAtNetwork directFeeders;
 
     public ShortCircuitBalancedEngine(Network network, ShortCircuitParameters parameters, List<ShortCircuitFault> shortCircuitFaults, ShortCircuitNorm shortCircuitNorm) {
         super(network, parameters, shortCircuitFaults, shortCircuitNorm);

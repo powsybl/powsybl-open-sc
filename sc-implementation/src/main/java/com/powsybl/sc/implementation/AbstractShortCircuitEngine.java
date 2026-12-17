@@ -208,9 +208,9 @@ public abstract class AbstractShortCircuitEngine {
         return shortCircuitParameters;
     }
 
-    protected FeedersAtLfNetwork createInjectionFeeders(AdmittanceType admittanceType) {
-        return new FeedersCreator(network, lfNetwork, admittanceType,
-                shortCircuitParameters, openShortCircuitParameters).create();
+    protected FeedersAtNetwork createInjectionFeeders(AdmittanceType admittanceType) {
+        return new FeedersCreator(network, admittanceType,
+                shortCircuitParameters, openShortCircuitParameters, shortCircuitNorm.getNormExtensions()).create();
     }
 
     public abstract void run();

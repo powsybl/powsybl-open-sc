@@ -7,17 +7,24 @@
  */
 package com.powsybl.sc.util;
 
-import com.powsybl.openloadflow.network.LfBus;
-
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-// This class aims at organizing the information related to the feeders for a given equation system
-public class FeedersAtLfNetwork {
+public class FeedersAtNetwork {
 
-    public final Map<LfBus, FeedersAtBus> lfBusToFeeders = new HashMap<>();
+    private static final FeedersAtBus NO_FEEDERS = new FeedersAtBus(List.of(), null);
+    private final Map<String, FeedersAtBus> busIdToFeeders = new HashMap<>();
+
+    void put(String busId, FeedersAtBus feeders) {
+        busIdToFeeders.put(busId, feeders);
+    }
+
+    public FeedersAtBus get(String busId) {
+        return busIdToFeeders.getOrDefault(busId, NO_FEEDERS);
+    }
 
 }

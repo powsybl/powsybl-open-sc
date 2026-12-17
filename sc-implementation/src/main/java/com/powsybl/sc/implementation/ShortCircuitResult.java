@@ -59,9 +59,8 @@ public class ShortCircuitResult {
     private Map<LfBranch, FortescueValue> branchDi2;
 
     // eqSysFeedersDirect contains the equivalent admittance of feeders's injectors,
-    // they are built when the AdmittanceEquationSystem is built and put in input of the sc result
-    private FeedersAtLfNetwork eqSysFeedersDirect;
-    private FeedersAtLfNetwork eqSysFeedersHomopolar;
+    private FeedersAtNetwork eqSysFeedersDirect;
+    private FeedersAtNetwork eqSysFeedersHomopolar;
 
     private Map<LfBus, FeedersAtBusResult> feedersResultDirect; // For each feeder in eqSysFeedersDirect, this map contains the results
     private Map<LfBus, FeedersAtBusResult> feedersResultsHomopolar;
@@ -73,7 +72,7 @@ public class ShortCircuitResult {
 
     public ShortCircuitResult(ShortCircuitFault shortCircuitFault, LfBus lfBus,
                               Complex id, Complex zth, Complex eth, Complex dv,
-                              FeedersAtLfNetwork eqSysFeeders, ShortCircuitNorm norm, Complex zth20hz) {
+                              FeedersAtNetwork eqSysFeeders, ShortCircuitNorm norm, Complex zth20hz) {
         // Called for a balanced short circuit calculation
         this.lfBus = lfBus;
         this.eqSysFeedersDirect = eqSysFeeders;
@@ -100,7 +99,7 @@ public class ShortCircuitResult {
                               Complex id, Complex io, Complex ii,
                               Complex zd, Complex zo, Complex zi,
                               Complex vdInit, Complex dv, Complex dvo, Complex dvi,
-                              FeedersAtLfNetwork eqSysFeedersDirect, FeedersAtLfNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm, Complex zth20hz, Complex zoth20hz) {
+                              FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm, Complex zth20hz, Complex zoth20hz) {
         // Called for an unbalanced short circuit calculation with no common support
         this.lfBus = lfBus;
         this.eqSysFeedersDirect = eqSysFeedersDirect;
@@ -132,7 +131,7 @@ public class ShortCircuitResult {
                               Complex id, Complex io, Complex ii,
                               Complex zd, Complex zo, Complex zi,
                               Complex vdInit, Complex dvd, Complex dvo, Complex dvi,
-                              FeedersAtLfNetwork eqSysFeedersDirect, FeedersAtLfNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm,
+                              FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm,
                               Complex i2d, Complex i2o, Complex i2i,
                               Complex v2dinit, Complex dv2d, Complex dv2o, Complex dv2i,
                               LfBus lfBus2, Complex zth20hz, Complex zoth20hz) {
@@ -299,7 +298,7 @@ public class ShortCircuitResult {
         feedersResultsInverse = new HashMap<>();
         for (LfBus bus : lfNetwork.getBuses()) {
             // Init of feeder results
-            FeedersAtBus busFeedersDirect = eqSysFeedersDirect.lfBusToFeeders.get(bus);
+            FeedersAtBus busFeedersDirect = eqSysFeedersDirect.get(bus.getId());
             FeedersAtBusResult feedersAtBusResultDirect = new FeedersAtBusResult(busFeedersDirect);
             feedersResultDirect.put(bus, feedersAtBusResultDirect);
 
@@ -308,12 +307,12 @@ public class ShortCircuitResult {
             }
 
             // Homopolar
-            FeedersAtBus busFeedersHomopolar = eqSysFeedersHomopolar.lfBusToFeeders.get(bus);
+            FeedersAtBus busFeedersHomopolar = eqSysFeedersHomopolar.get(bus.getId());
             FeedersAtBusResult feedersAtBusResultHomopolar = new FeedersAtBusResult(busFeedersHomopolar);
             feedersResultsHomopolar.put(bus, feedersAtBusResultHomopolar);
 
             // Inverse
-            FeedersAtBus busFeedersInverse = eqSysFeedersDirect.lfBusToFeeders.get(bus); // for now we use direct feeder impedance to compute inverse current
+            FeedersAtBus busFeedersInverse = eqSysFeedersDirect.get(bus.getId()); // for now we use direct feeder impedance to compute inverse current
             FeedersAtBusResult feedersAtBusResultInverse = new FeedersAtBusResult(busFeedersInverse);
             feedersResultsInverse.put(bus, feedersAtBusResultInverse);
         }

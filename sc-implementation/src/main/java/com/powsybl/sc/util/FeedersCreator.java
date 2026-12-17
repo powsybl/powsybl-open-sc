@@ -8,15 +8,12 @@
 package com.powsybl.sc.util;
 
 import com.powsybl.iidm.network.*;
-import com.powsybl.openloadflow.network.LfBus;
-import com.powsybl.openloadflow.network.LfGenerator;
-import com.powsybl.openloadflow.network.LfNetwork;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.extensions.ShortCircuitNormExtensions;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -29,37 +26,27 @@ import static com.powsybl.sc.util.ShortCircuitHelper.*;
 public final class FeedersCreator {
 
     private final Network network;
-    private final LfNetwork lfNetwork;
     private final AdmittanceType admittanceType;
     private final ShortCircuitParameters shortCircuitParameters;
     private final OpenShortCircuitParameters openScParameters;
+    private final ShortCircuitNormExtensions shortCircuitNormExtensions;
 
     public FeedersCreator(Network network,
-                          LfNetwork lfNetwork,
                           AdmittanceType admittanceType,
                           ShortCircuitParameters shortCircuitParameters,
-                          OpenShortCircuitParameters openScParameters) {
+                          OpenShortCircuitParameters openScParameters,
+                          ShortCircuitNormExtensions shortCircuitNormExtensions) {
         this.network = Objects.requireNonNull(network);
-        this.lfNetwork = Objects.requireNonNull(lfNetwork);
         this.admittanceType = Objects.requireNonNull(admittanceType);
         this.shortCircuitParameters = Objects.requireNonNull(shortCircuitParameters);
         this.openScParameters = Objects.requireNonNull(openScParameters);
+        this.shortCircuitNormExtensions = Objects.requireNonNull(shortCircuitNormExtensions);
     }
 
-    public FeedersAtLfNetwork create() {
-        FeedersAtLfNetwork feeders = new FeedersAtLfNetwork();
-        for (LfBus lfBus : lfNetwork.getBuses()) {
-            Bus mergedBus = network.getBusView().getBus(lfBus.getId());
-            if (mergedBus == null) {
-                // Not an original bus, no feeder to create here
-                feeders.lfBusToFeeders.put(lfBus, new FeedersAtBus(Collections.emptyList(), null));
-            } else {
-                mergedBus.getVoltageLevel().getBusBreakerView().getBusStreamFromBusViewBusId(mergedBus.getId()).forEach(bus -> {
-                    List<Feeder> busFeeders = createBusFeeders(bus);
-                    feeders.lfBusToFeeders.put(lfBus, new FeedersAtBus(busFeeders, bus));
-                });
-            }
-        }
+    public FeedersAtNetwork create() {
+        FeedersAtNetwork feeders = new FeedersAtNetwork();
+        network.getBusView().getBusStream().forEach(mergedBus -> feeders.put(mergedBus.getId(),
+                new FeedersAtBus(createBusFeeders(mergedBus), mergedBus)));
         return feeders;
     }
 
@@ -106,8 +93,7 @@ public final class FeedersCreator {
             if (!isGeneratorSelected(generator, openScParameters)) {
                 continue;
             }
-            LfGenerator lfGen = lfNetwork.getGeneratorById(generator.getId()); // Extension is stored on LfGenerator, no Generator
-            Complex yGen = AdmittanceHelper.getGeneratorAdmittance(lfGen, admittanceType, shortCircuitParameters.getStudyType());
+            Complex yGen = AdmittanceHelper.getGeneratorAdmittance(generator, shortCircuitNormExtensions, admittanceType, shortCircuitParameters.getStudyType());
             if (!yGen.equals(Complex.ZERO)) {
                 feederList.add(new GeneratorFeeder(yGen, generator));
             }
