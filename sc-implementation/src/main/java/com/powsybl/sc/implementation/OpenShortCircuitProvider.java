@@ -202,7 +202,7 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
                 // Only write results for iidm buses with iidm ids in inner zone
                 busIds.forEach(id -> {
                     Bus bus = network.getBusBreakerView().getBus(id);
-                    if (isBusInInnerZone(busIds, innerZone)) {
+                    if (innerZone.isEmpty() || innerZone.contains(id)) {
                         String busId = bus.getId();
                         MagnitudeShortCircuitBusResults result = new MagnitudeShortCircuitBusResults(voltLevelId, busId, initialV, finalV, voltageDropProportional);
                         busResults.add(result);

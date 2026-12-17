@@ -26,8 +26,7 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 
 import static com.powsybl.sc.util.Networks.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
@@ -228,6 +227,7 @@ public class ShortCircuitBalancedTest {
         assertFeederCurrents(frs, new double[]{2700.28195, 2886.75122, 2725.79395, 2586.51782}, "G2");
         assertFeederCurrents(frs, new double[]{173.205109, 171.172287, 168.313507, 162.471405}, "SHUNT_1");
         assertFeederCurrents(frs, new double[]{556.746521, 571.552307, 580.229797, 542.883301}, "LOAD_3");
+        assertFeederCurrents(frs, new double[]{1865.01489, 345.683838, 794.453247, 1213.40723}, "B1_B2", ThreeSides.ONE);
         assertBusVoltages(frs, new double[]{6.46059465, 0.0, 5.57589579, 10.400857}, 1);
     }
 
@@ -274,6 +274,7 @@ public class ShortCircuitBalancedTest {
         assertFeederCurrents(frs, new double[]{3547.77686, 3767.2981, 3564.29761, 3424.16235}, "G2");
         assertFeederCurrents(frs, new double[]{0.0, 0.0, 5.41030645, 11.3324947}, "SHUNT_1");
         assertFeederCurrents(frs, new double[]{22.1418457, 0.0, 0.0, 38.6293488}, "LOAD_3");
+        assertFeederCurrents(frs, new double[]{854.460449, 0.00152587902, 721.372681, 20.2940025}, "B1_B3", ThreeSides.TWO);
         assertBusVoltages(frs, new double[]{7.60443974, 0.0, 7.03214169, 11.8865681}, 1);
     }
 
@@ -292,6 +293,8 @@ public class ShortCircuitBalancedTest {
         assertFeederCurrents(frs, new double[]{3592.53687, 3791.98267, 3601.34424, 3570.32666}, "G2");
         assertFeederCurrents(frs, new double[]{0.0, 0.00993929151, 3.55666661, 3.44401217}, "SHUNT_1");
         assertFeederCurrents(frs, new double[]{14.1394701, 0.0330433808, 0.0, 13.0272112}, "LOAD_3");
+        assertFeederCurrents(frs, new double[]{992.151306, 1.75701523, 836.088806, 1668.80371}, "TFO_B1_B4", ThreeSides.ONE);
+        assertFeederCurrents(frs, new double[]{681.643127, 1.20472324, 575.283936, 1147.36121}, "TFO_B1_B4", ThreeSides.TWO);
         assertBusVoltages(frs, new double[]{6.90904474, 0.0, 6.60392666, 7.67868948}, 1);
     }
 
@@ -359,6 +362,8 @@ public class ShortCircuitBalancedTest {
         assertMagnitudeCurrents(frs, new double[]{2945.155029296875, 1879.8883056640625});
         assertFeederCurrents(frs, new double[]{2945.07812, 2819.75586}, "G1");
         assertFeederCurrents(frs, new double[]{0.0, 0.0}, "LOAD_2");
+        assertFeederCurrents(frs, new double[]{0.0959290862, 2819.75171}, "B1_B2", ThreeSides.ONE);
+        assertFeederCurrents(frs, new double[]{0.0639527217, 1879.83459}, "B1_B2", ThreeSides.TWO);
         assertBusVoltages(frs, new double[]{0.0, 4.34129143}, 0);
         assertBusVoltages(frs, new double[]{0.000213178486, 0.0}, 1);
 
@@ -682,6 +687,18 @@ public class ShortCircuitBalancedTest {
     private static void assertFeederCurrents(List<FaultResult> faultResults, double[] expected, String feederId) {
         for (int i = 0; i < expected.length; i++) {
             double result = faultResults.get(i).getFeederCurrent(feederId);
+            assertEquals(expected[i], result, ShortCircuitBalancedTest.DELTA_I_A);
+        }
+    }
+
+    private static void assertFeederCurrents(List<FaultResult> faultResults, double[] expected, String feederId, ThreeSides side) {
+        for (int i = 0; i < expected.length; i++) {
+            double result = Double.NaN;
+            for (FeederResult feederResult : faultResults.get(i).getFeederResults()) {
+                if (feederResult.getConnectableId().equals(feederId) && Objects.equals(feederResult.getSide(), side)) {
+                    result = ((MagnitudeFeederResult) feederResult).getCurrent();
+                }
+            }
             assertEquals(expected[i], result, ShortCircuitBalancedTest.DELTA_I_A);
         }
     }

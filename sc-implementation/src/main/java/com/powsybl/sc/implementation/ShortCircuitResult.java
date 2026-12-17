@@ -15,6 +15,7 @@ import com.powsybl.sc.extensions.OpenShortCircuitParameters;
 import com.powsybl.sc.util.*;
 import com.powsybl.shortcircuit.FortescueValue;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
+import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.math3.complex.Complex;
 import org.apache.commons.math3.complex.ComplexUtils;
 import org.apache.commons.math3.util.FastMath;
@@ -209,83 +210,72 @@ public class ShortCircuitResult {
         // which is equal to the current at bus injectors (Kirchhoff's law)
 
         // Start with the fault bus contribution
-        feedersResultDirect.get(lfBus).addItofeedersSum(ComplexUtils.polar2Complex(iFortescue.getPositiveMagnitude(), iFortescue.getPositiveAngle()));
+        feedersResultDirect.get(lfBus).addIToFeedersSum(ComplexUtils.polar2Complex(iFortescue.getPositiveMagnitude(), iFortescue.getPositiveAngle()));
 
         branchDi1 = new HashMap<>();
         branchDi2 = new HashMap<>();
 
+        boolean isBalancedFault = shortCircuitFault.getType() == TRIPHASED_GROUND;
         for (LfBranch branch : lfNetwork.getBranches()) {
-
-            LfBus bus1 = branch.getBus1();
-            LfBus bus2 = branch.getBus2();
-            if (bus1 != null && bus2 != null) {
-                int busNum1 = bus1.getNum();
-                int busNum2 = bus2.getNum();
-                FortescueValue dv1Fort = busNum2Dv.get(busNum1);
-                FortescueValue dv2Fort = busNum2Dv.get(busNum2);
-
-                // Direct
-                ComplexMatrix di = getDiFromDv(branch, dv1Fort, dv2Fort, FortescueType.DIRECT, parameters, openScParameters);
-                Complex di1 = di.get(0, 0);
-                Complex di2 = di.get(1, 0);
-
-                FeedersAtBusResult resultDirectBus1Feeders = feedersResultDirect.get(bus1); // TODO : homopolar
-                FeedersAtBusResult resultDirectBus2Feeders = feedersResultDirect.get(bus2); // TODO : homopolar
-                // Feeders : compute the sum of currents from branches at each bus
-                // dI coming from branch to the bus are added to the actual sum of current at bus
-                resultDirectBus1Feeders.addItofeedersSum(di1);
-                resultDirectBus2Feeders.addItofeedersSum(di2);
-
-                if (shortCircuitFault.getType() == TRIPHASED_GROUND) {
-                    branchDi1.put(branch, new FortescueValue(di1.abs(), di1.getArgument()));
-                    branchDi2.put(branch, new FortescueValue(di2.abs(), di2.getArgument()));
-
-                    if (ADMISSIBLE_LF_BRANCH_TYPE.contains(branch.getBranchType())) {
-                        PiModel piModel = branch.getPiModel();
-                        Complex zBranch;
-                        if (parameters.isWithNeutralPosition()
-                                && piModel instanceof PiModelArray piModelArray) {
-                            zBranch = new Complex(piModelArray.getModel(0).getR(), piModelArray.getModel(0).getX());
-                        } else {
-                            zBranch = new Complex(branch.getPiModel().getR(), branch.getPiModel().getX());
-                        }
-
-                        resultDirectBus1Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.ONE), di1));
-                        resultDirectBus2Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.TWO), di2));
-                    }
-                    continue;
-                }
-
-                // Homopolar
-                ComplexMatrix dio = getDiFromDv(branch, dv1Fort, dv2Fort, FortescueType.HOMOPOLAR, parameters, openScParameters);
-                Complex dio1 = dio.get(0, 0);
-                Complex dio2 = dio.get(1, 0);
-
-                FeedersAtBusResult resultHomopolarBus1Feeders = feedersResultsHomopolar.get(bus1); // TODO : homopolar
-                FeedersAtBusResult resultHomopolarBus2Feeders = feedersResultsHomopolar.get(bus2); // TODO : homopolar
-                // Feeders : compute the sum of currents from branches at each bus
-                // dI coming from branch to the bus are added to the actual sum of current at bus
-                resultHomopolarBus1Feeders.addItofeedersSum(dio1);
-                resultHomopolarBus2Feeders.addItofeedersSum(dio2);
-
-                // Inverse
-                ComplexMatrix dii = getDiFromDv(branch, dv1Fort, dv2Fort, FortescueType.INVERSE, parameters, openScParameters);
-                Complex dii1 = dii.get(0, 0);
-                Complex dii2 = dii.get(1, 0);
-
-                FeedersAtBusResult resultInverseBus1Feeders = feedersResultsInverse.get(bus1); // TODO : homopolar
-                FeedersAtBusResult resultInverseBus2Feeders = feedersResultsInverse.get(bus2); // TODO : homopolar
-                // Feeders : compute the sum of currents from branches at each bus
-                // dI coming from branch to the bus are added to the actual sum of current at bus
-                resultInverseBus1Feeders.addItofeedersSum(dii1);
-                resultInverseBus2Feeders.addItofeedersSum(dii2);
-
-                branchDi1.put(branch, new FortescueValue(di1.abs(), dio1.abs(), dii1.abs(),
-                        di1.getArgument(), dio1.getArgument(), dii1.getArgument()));
-                branchDi2.put(branch, new FortescueValue(di2.abs(), dio2.abs(), dii2.abs(),
-                        di2.getArgument(), dio2.getArgument(), dii2.getArgument()));
+            if (branch.getBus1() == null || branch.getBus2() == null) {
+                continue;
+            }
+            Pair<Complex, Complex> diDirect = addBranchCurrentToBuses(branch, FortescueType.DIRECT, parameters, openScParameters);
+            if (isBalancedFault) {
+                branchDi1.put(branch, new FortescueValue(diDirect.getLeft().abs(), diDirect.getLeft().getArgument()));
+                branchDi2.put(branch, new FortescueValue(diDirect.getRight().abs(), diDirect.getRight().getArgument()));
+                addBranchFeeders(branch, diDirect, parameters);
+            } else {
+                Pair<Complex, Complex> diHomopolar = addBranchCurrentToBuses(branch, FortescueType.HOMOPOLAR, parameters, openScParameters);
+                Pair<Complex, Complex> diInverse = addBranchCurrentToBuses(branch, FortescueType.INVERSE, parameters, openScParameters);
+                branchDi1.put(branch, toFortescueValue(diDirect.getLeft(), diHomopolar.getLeft(), diInverse.getLeft()));
+                branchDi2.put(branch, toFortescueValue(diDirect.getRight(), diHomopolar.getRight(), diInverse.getRight()));
             }
         }
+    }
+
+    // Computes dI = [Ybranch].dV for the given sequence and adds it to the sum of currents of both branch buses (Kirchhoff's law)
+    private Pair<Complex, Complex> addBranchCurrentToBuses(LfBranch branch, FortescueType fortescueType,
+                                                           ShortCircuitParameters parameters, OpenShortCircuitParameters openScParameters) {
+        LfBus bus1 = branch.getBus1();
+        LfBus bus2 = branch.getBus2();
+        ComplexMatrix di = getDiFromDv(branch, busNum2Dv.get(bus1.getNum()), busNum2Dv.get(bus2.getNum()), fortescueType, parameters, openScParameters);
+        Complex di1 = di.get(0, 0);
+        Complex di2 = di.get(1, 0);
+
+        Map<LfBus, FeedersAtBusResult> feedersResults = switch (fortescueType) {
+            case DIRECT -> feedersResultDirect;
+            case HOMOPOLAR -> feedersResultsHomopolar;
+            case INVERSE -> feedersResultsInverse;
+        };
+        feedersResults.get(bus1).addIToFeedersSum(di1);
+        feedersResults.get(bus2).addIToFeedersSum(di2);
+        return Pair.of(di1, di2);
+    }
+
+    private void addBranchFeeders(LfBranch branch, Pair<Complex, Complex> di, ShortCircuitParameters parameters) {
+        if (!ADMISSIBLE_LF_BRANCH_TYPE.contains(branch.getBranchType())) {
+            return;
+        }
+        Complex zBranch = getBranchImpedance(branch, parameters);
+        feedersResultDirect.get(branch.getBus1()).getBusFeedersResult()
+                .add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.ONE), di.getLeft()));
+        feedersResultDirect.get(branch.getBus2()).getBusFeedersResult()
+                .add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.TWO), di.getRight()));
+    }
+
+    private static Complex getBranchImpedance(LfBranch branch, ShortCircuitParameters parameters) {
+        PiModel piModel = branch.getPiModel();
+        if (parameters.isWithNeutralPosition() && piModel instanceof PiModelArray piModelArray) {
+            return new Complex(piModelArray.getModel(0).getR(), piModelArray.getModel(0).getX());
+        }
+        return new Complex(piModel.getR(), piModel.getX());
+    }
+
+    // FortescueValue constructor order: magnitudes (positive, zero, negative) then angles (positive, zero, negative)
+    private static FortescueValue toFortescueValue(Complex direct, Complex homopolar, Complex inverse) {
+        return new FortescueValue(direct.abs(), homopolar.abs(), inverse.abs(),
+                direct.getArgument(), homopolar.getArgument(), inverse.getArgument());
     }
 
     public void updateFeedersResult(ShortCircuitParameters parameters, OpenShortCircuitParameters openScParameters) {

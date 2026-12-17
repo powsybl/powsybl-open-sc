@@ -7,10 +7,7 @@
  */
 package com.powsybl.sc.util;
 
-import com.powsybl.iidm.network.Branch;
-import com.powsybl.iidm.network.Bus;
-import com.powsybl.iidm.network.Network;
-import com.powsybl.iidm.network.ThreeSides;
+import com.powsybl.iidm.network.*;
 import com.powsybl.openloadflow.network.LfBranch;
 import org.apache.commons.math3.complex.Complex;
 
@@ -40,25 +37,23 @@ public class BranchFeeder extends AbstractFeeder {
 
     @Override
     public Complex getInitialCurrentContribution(Network network) {
-        Bus bus = null;
-        double p = 0;
-        double q = 0;
+        Terminal terminal = null;
 
         Branch<?> branch = network.getBranch(id);
         if (side == ThreeSides.ONE) {
-            bus = branch.getTerminal1().getBusBreakerView().getBus();
-            p = branch.getTerminal1().getP() / SB; // pu
-            q = branch.getTerminal1().getQ() / SB; // pu
+            terminal = branch.getTerminal1();
         }
         if (side == ThreeSides.TWO) {
-            bus = branch.getTerminal2().getBusBreakerView().getBus();
-            p = branch.getTerminal2().getP() / SB; // pu
-            q = branch.getTerminal2().getQ() / SB; // pu
+            terminal = branch.getTerminal2();
         }
-        assert bus != null;
 
-        double v = bus.getV(); // pu
-        double phi = bus.getAngle(); // Rad
+        assert terminal != null;
+        Bus bus = terminal.getBusBreakerView().getBus();
+        double p = terminal.getP() / SB; // pu
+        double q = terminal.getQ() / SB; // pu
+
+        double v = bus.getV() / terminal.getVoltageLevel().getNominalV(); // pu
+        double phi = Math.toRadians(bus.getAngle()); // Rad
 
         return computeCurrent(v, phi, p, q);
     }

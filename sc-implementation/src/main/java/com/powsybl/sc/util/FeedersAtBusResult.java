@@ -37,7 +37,7 @@ public class FeedersAtBusResult {
         }
     }
 
-    public void addItofeedersSum(Complex i) {
+    public void addIToFeedersSum(Complex i) {
         this.iFeedersSum = this.iFeedersSum.add(i);
     }
 
