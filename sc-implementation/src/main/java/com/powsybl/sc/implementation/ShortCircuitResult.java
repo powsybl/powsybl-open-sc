@@ -19,11 +19,13 @@ import org.apache.commons.math3.complex.Complex;
 import org.apache.commons.math3.complex.ComplexUtils;
 import org.apache.commons.math3.util.FastMath;
 
+import java.time.Duration;
 import java.util.*;
 
 import static com.powsybl.sc.extensions.ShortCircuitConstants.CURRENT_EPSILON_PU;
 import static com.powsybl.sc.extensions.ShortCircuitConstants.IMPEDANCE_EPSILON_PU;
 import static com.powsybl.sc.implementation.ShortCircuitFault.ShortCircuitType.*;
+import static java.lang.Math.PI;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
@@ -67,7 +69,11 @@ public class ShortCircuitResult {
     private Map<LfBus, FeedersAtBusResult> feedersResultsHomopolar;
     private Map<LfBus, FeedersAtBusResult> feedersResultsInverse;
 
+    private final Duration timeConstant;
+
     private final ShortCircuitFault shortCircuitFault;
+
+    private final Complex zCommonSupport; // null except for BIPHASED_COMMON_SUPPORT
 
     public ShortCircuitResult(ShortCircuitFault shortCircuitFault, LfBus lfBus,
                               Complex id, Complex zth, Complex eth, Complex dv,
@@ -90,15 +96,17 @@ public class ShortCircuitResult {
 
         Complex vd = eth.add(dv);
         this.vFortescue = new FortescueValue(vd.abs(), vd.getArgument());
-
-        isVoltageProfileUpdated = false;
+        this.zCommonSupport = null;
+        this.timeConstant = computeTimeConstant();
+        this.isVoltageProfileUpdated = false;
     }
 
     public ShortCircuitResult(ShortCircuitFault shortCircuitFault, LfBus lfBus,
                               Complex id, Complex io, Complex ii,
                               Complex zd, Complex zo, Complex zi,
                               Complex vdInit, Complex dv, Complex dvo, Complex dvi,
-                              FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm, Complex zth20hz, Complex zoth20hz) {
+                              FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm,
+                              Complex zth20hz, Complex zoth20hz, Complex zCommonSupport) {
         // Called for an unbalanced short circuit calculation with no common support
         this.lfBus = lfBus;
         this.eqSysFeedersDirect = eqSysFeedersDirect;
@@ -122,8 +130,19 @@ public class ShortCircuitResult {
 
         this.vFortescue = new FortescueValue(vd.abs(), vh.abs(), vi.abs(), vd.getArgument(), vh.getArgument(), vi.getArgument());
 
-        isVoltageProfileUpdated = false;
+        this.zCommonSupport = zCommonSupport;
+        this.timeConstant = computeTimeConstant();
+        this.isVoltageProfileUpdated = false;
+    }
 
+    public ShortCircuitResult(ShortCircuitFault shortCircuitFault, LfBus lfBus,
+                              Complex id, Complex io, Complex ii,
+                              Complex zd, Complex zo, Complex zi,
+                              Complex vdInit, Complex dv, Complex dvo, Complex dvi,
+                              FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm,
+                              Complex zth20hz, Complex zoth20hz) {
+        this(shortCircuitFault, lfBus, id, io, ii, zd, zo, zi, vdInit, dv, dvo, dvi, eqSysFeedersDirect, eqSysFeedersHomopolar, norm,
+                zth20hz, zoth20hz, null);
     }
 
     public ShortCircuitResult(ShortCircuitFault shortCircuitFault, LfBus lfBus,
@@ -133,13 +152,13 @@ public class ShortCircuitResult {
                               FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm,
                               Complex i2d, Complex i2o, Complex i2i,
                               Complex v2dinit, Complex dv2d, Complex dv2o, Complex dv2i,
-                              LfBus lfBus2, Complex zth20hz, Complex zoth20hz) {
+                              LfBus lfBus2, Complex zth20hz, Complex zoth20hz, Complex zCommonSupport) {
         // Called for an unbalanced short circuit calculation with a common support
         this(shortCircuitFault, lfBus,
                 id, io, ii,
                 zd, zo, zi,
                 vdInit, dvd, dvo, dvi,
-                eqSysFeedersDirect, eqSysFeedersHomopolar, norm, zth20hz, zoth20hz);
+                eqSysFeedersDirect, eqSysFeedersHomopolar, norm, zth20hz, zoth20hz, zCommonSupport);
     }
 
     public Complex getZd() {
@@ -578,5 +597,39 @@ public class ShortCircuitResult {
 
     public void setLfNetwork(LfNetwork lfNetwork) {
         this.lfNetwork = lfNetwork;
+    }
+
+    public Duration getTimeConstant() {
+        return timeConstant;
+    }
+
+    private Duration computeTimeConstant() {
+        Complex zEquivalent = computeEquivalentImpedance();
+        if (zEquivalent == null) {
+            return null;
+        }
+        double resistance = zEquivalent.getReal();
+        double reactance = zEquivalent.getImaginary();
+        double omega = 2 * PI * FrequencyType.FREQ_50_HZ.getFrequency();
+        double tauInSeconds;
+        if (resistance >= IMPEDANCE_EPSILON_PU && reactance >= 0) {
+            tauInSeconds = reactance / (omega * resistance);
+        } else if (Math.abs(reactance) >= IMPEDANCE_EPSILON_PU) {
+            tauInSeconds = resistance / (omega * Math.abs(reactance));
+        } else {
+            return null;
+        }
+        return Duration.ofNanos(Math.round(tauInSeconds * 1e9));
+    }
+
+    private Complex computeEquivalentImpedance() {
+        return switch (shortCircuitFault.getType()) {
+            case TRIPHASED_GROUND -> zd;
+            case BIPHASED -> zd.add(zi);
+            case MONOPHASED -> zd.add(zi).add(zh);
+            case BIPHASED_GROUND -> zd.add(zi.multiply(zh).divide(zi.add(zh)));
+            // fixme: how to calculate equivalent impedance for biphased_common_support?
+            case BIPHASED_COMMON_SUPPORT -> zCommonSupport;
+        };
     }
 }

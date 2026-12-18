@@ -39,6 +39,7 @@ public class ShortCircuitBalancedTest {
     private static final double DELTA_V = 1e-5;
     private static final double DELTA_Z = 1e-5;
     private static final double DELTA_K = 1e-5;
+    private static final double DELTA_MILISECOND = 1e-4;
 
     private LoadFlowParameters loadFlowParameters;
 
@@ -227,6 +228,7 @@ public class ShortCircuitBalancedTest {
         );
         assertFeederCurrents(frs, new double[]{2700.28195, 2886.75122, 2725.79395, 2586.51782}, "G2");
         assertBusVoltages(frs, new double[]{6.46059465, 0.0, 5.57589579, 10.400857}, 1);
+        assertTimeConstants(frs, new double[]{69.2006683, 70.9862595, 67.2629776, 65.3370209});
     }
 
     @Test
@@ -271,6 +273,7 @@ public class ShortCircuitBalancedTest {
         );
         assertFeederCurrents(frs, new double[]{3547.77686, 3767.2981, 3564.29761, 3424.16235}, "G2");
         assertBusVoltages(frs, new double[]{7.60443974, 0.0, 7.03214169, 11.8865681}, 1);
+        assertTimeConstants(frs, new double[]{67.4107819, 69.1608505, 65.5147171, 63.6242218});
     }
 
     @Test
@@ -354,7 +357,7 @@ public class ShortCircuitBalancedTest {
         assertFeederCurrents(frs, new double[]{2945.07812, 2819.75586}, "G1");
         assertBusVoltages(frs, new double[]{0.0, 4.34129143}, 0);
         assertBusVoltages(frs, new double[]{0.000213178486, 0.0}, 1);
-
+        assertTimeConstants(frs, new double[]{162.344086, 155.294693});
     }
 
     @Test
@@ -378,6 +381,7 @@ public class ShortCircuitBalancedTest {
         );
         assertFeederCurrents(frs, new double[]{2598.07642, 3040.30176}, "G1");
         assertBusVoltages(frs, new double[]{30.09933, 0.0}, 1);
+        assertTimeConstants(frs, new double[]{196.048386, 187.565796});
     }
 
     @Test
@@ -639,6 +643,7 @@ public class ShortCircuitBalancedTest {
         );
         assertFeederCurrents(frs, new double[]{2407.81299, 2598.07642, 2500.03687, 2972.69214}, "G2");
         assertBusVoltages(frs, new double[]{6.59124184, 0.0, 3.39618897, 12.9770918}, 1);
+        assertTimeConstants(frs, new double[]{73.1631622, 75.6419525, 70.5000458, 70.0545883});
     }
 
     private static List<Fault> createBusFaultsFor4n() {
@@ -682,6 +687,13 @@ public class ShortCircuitBalancedTest {
             MagnitudeShortCircuitBusResults magnitudeResult = (MagnitudeShortCircuitBusResults) faultResults.get(i).getShortCircuitBusResults().get(busNum);
             double result = magnitudeResult.getVoltage();
             assertEquals(expected[i], result, ShortCircuitBalancedTest.DELTA_V);
+        }
+    }
+
+    private static void assertTimeConstants(List<FaultResult> faultResults, double[] expectedTimeInMilis) {
+        for (int i = 0; i < expectedTimeInMilis.length; i++) {
+            double resultInMilis = faultResults.get(i).getTimeConstant().toNanos() / 1e6;
+            assertEquals(expectedTimeInMilis[i], resultInMilis, ShortCircuitBalancedTest.DELTA_MILISECOND);
         }
     }
 }

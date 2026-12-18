@@ -24,7 +24,7 @@ public class BiphasedC1C2Calculator extends BiphasedCommonSupportShortCircuitCal
                                   Complex zd12, Complex zd22, Complex zd21) {
         super(zdf, zof, zFault, initV, v2dInit, zo12, zo22, zo21, zd12, zd22, zd21);
 
-        //Description of the fault (short circuit between c1 and a2) :
+        //Description of the fault (short circuit between c1 and c2) :
         // a1 ---------------x------------------  by definition : Ia1 = Ib1 = Ia2 = Ib2 = 0
         // b1 ---------------x------------------                  Ic1 = -Ic2
         // c1 ---------------+------------------                  Vc1 = Zf * Ic1 + Vc2
@@ -56,7 +56,7 @@ public class BiphasedC1C2Calculator extends BiphasedCommonSupportShortCircuitCal
         //
         // Step 2: get Ic1 :
         // Given:  Vc1 = V1o + a * V1d + a² * V1i        and       Vc2 = V2o + a * V2d + a² * V2i
-        // and replacing them in:  Vc1 = Zf * Ic1 + Vb2
+        // and replacing them in:  Vc1 = Zf * Ic1 + Vc2
         // we get
         //                                          a * (V1d(init) - V2d(init))
         // Ic1 = ---------------------------------------------------------------------------------------------------------
@@ -95,9 +95,9 @@ public class BiphasedC1C2Calculator extends BiphasedCommonSupportShortCircuitCal
     }
 
     @Override
-    public void computeZt() {
-        //  Zt = Zf + 1/3*(Zd_11 - Zd_12 + Zd_22 - Zd_21 + Zo_11 - Zo_21 + Zo_22 - Zo_12 + Zi_22 - Zi_12 + Zi_11 - Zi_21)
-        Complex ztmp = zdf.subtract(zd12)
+    public Complex computeZtWithoutZf() {
+        // 1/3*(Zd_11 - Zd_12 + Zd_22 - Zd_21 + Zo_11 - Zo_21 + Zo_22 - Zo_12 + Zi_22 - Zi_12 + Zi_11 - Zi_21)
+        return zdf.subtract(zd12)
                 .add(zd22)
                 .subtract(zd21)
                 .add(zof)
@@ -107,9 +107,8 @@ public class BiphasedC1C2Calculator extends BiphasedCommonSupportShortCircuitCal
                 .add(zi22)
                 .subtract(zi12)
                 .add(zif)
-                .subtract(zi21);
-
-        zt = zfault.zg().add(ztmp.divide(3.));
+                .subtract(zi21)
+                .divide(3.);
     }
 
     @Override

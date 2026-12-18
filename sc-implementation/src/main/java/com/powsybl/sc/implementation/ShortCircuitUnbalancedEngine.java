@@ -184,7 +184,7 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                                     zdf, zof,
                                     directResult, homopolarResult, scf,
                                     lfBus1, v1dInit, lfNetwork,
-                                    lfBus2, v2dInit, biphasedDirectResult, biphasedHomopolarResult);
+                                    lfBus2, v2dInit, biphasedDirectResult, biphasedHomopolarResult, biCsSc.computeZtWithoutZf());
                             // feeders are updated only if voltageUpdate is made. TODO : see if update of homopolar feeders are to be updated
                             res.updateFeedersResult(shortCircuitParameters, openShortCircuitParameters);
                             resultsPerFault.put(scf, res);
@@ -266,7 +266,8 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                                                                   LfBus lfBus1, Complex v1dInit, LfNetwork lfNetwork,
                                                                   LfBus lfBus2, Complex v2dInit,
                                                                   TwoBusImpedanceLinearResolutionResult biphasedDirectResult,
-                                                                  TwoBusImpedanceLinearResolutionResult biphasedHomopolarResult) {
+                                                                  TwoBusImpedanceLinearResolutionResult biphasedHomopolarResult,
+                                                                  Complex zCommonSupport) {
 
         //record the results
         FeedersAtNetwork equationSystemFeedersDirect = directResult.getEqSysFeeders();
@@ -281,7 +282,7 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                 i2d, i2o, i2i,
                 v2dInit,
                 dv2d, dv2o, dv2i,
-                lfBus2, directResult.getZthEq20Hz(), homopolarResult.getZthEq20Hz());
+                lfBus2, directResult.getZthEq20Hz(), homopolarResult.getZthEq20Hz(), zCommonSupport);
 
         if (shortCircuitParameters.isWithVoltageResult()) {
             res.setLfNetwork(lfNetwork);
