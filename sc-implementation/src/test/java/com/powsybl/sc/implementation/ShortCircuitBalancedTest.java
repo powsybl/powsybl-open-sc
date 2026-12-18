@@ -413,14 +413,14 @@ public class ShortCircuitBalancedTest {
     void shortCircuit8NodesIEC9094() {
         Network network = ReferenceNetwork.create8NodesIEC9094();
 
-        ShortCircuitFault sc1 = createZeroImpedanceTriphasedGroundFault("sc1", "B1");
-        ShortCircuitFault sc2 = createZeroImpedanceTriphasedGroundFault("sc2", "B2");
-        ShortCircuitFault sc3 = createZeroImpedanceTriphasedGroundFault("sc3", "B3");
-        ShortCircuitFault sc4 = createZeroImpedanceTriphasedGroundFault("sc4", "B4");
-        ShortCircuitFault sc5 = createZeroImpedanceTriphasedGroundFault("sc5", "B5");
-        ShortCircuitFault sc6 = createZeroImpedanceTriphasedGroundFault("sc6", "B6");
-        ShortCircuitFault sc7 = createZeroImpedanceTriphasedGroundFault("sc7", "B7");
-        ShortCircuitFault sc8 = createZeroImpedanceTriphasedGroundFault("sc8", "B8");
+        ShortCircuitFault sc1 = createZeroImpedanceThreePhaseFault("sc1", "B1");
+        ShortCircuitFault sc2 = createZeroImpedanceThreePhaseFault("sc2", "B2");
+        ShortCircuitFault sc3 = createZeroImpedanceThreePhaseFault("sc3", "B3");
+        ShortCircuitFault sc4 = createZeroImpedanceThreePhaseFault("sc4", "B4");
+        ShortCircuitFault sc5 = createZeroImpedanceThreePhaseFault("sc5", "B5");
+        ShortCircuitFault sc6 = createZeroImpedanceThreePhaseFault("sc6", "B6");
+        ShortCircuitFault sc7 = createZeroImpedanceThreePhaseFault("sc7", "B7");
+        ShortCircuitFault sc8 = createZeroImpedanceThreePhaseFault("sc8", "B8");
 
         List<ShortCircuitFault> faultList = List.of(sc1, sc2, sc3, sc4, sc5, sc6, sc7, sc8);
 
@@ -515,9 +515,9 @@ public class ShortCircuitBalancedTest {
     void shortCircuit6NodesIEC9094subtransient() {
         Network network = ReferenceNetwork.create6NodesIec9094();
 
-        ShortCircuitFault sc1 = createZeroImpedanceTriphasedGroundFault("F1", "B3");
-        ShortCircuitFault sc2 = createZeroImpedanceTriphasedGroundFault("F2", "B4");
-        ShortCircuitFault sc3 = createZeroImpedanceTriphasedGroundFault("F3", "B6");
+        ShortCircuitFault sc1 = createZeroImpedanceThreePhaseFault("F1", "B3");
+        ShortCircuitFault sc2 = createZeroImpedanceThreePhaseFault("F2", "B4");
+        ShortCircuitFault sc3 = createZeroImpedanceThreePhaseFault("F3", "B6");
         List<ShortCircuitFault> faultList = List.of(sc1, sc2, sc3);
 
         ShortCircuitBalancedEngine scbEngine = new ShortCircuitBalancedEngine(network, scp, faultList, new ShortCircuitNormIec());
@@ -546,8 +546,8 @@ public class ShortCircuitBalancedTest {
     void shortCircuitSubTransientReference() {
         Network network = ReferenceNetwork.createShortCircuitReference();
 
-        ShortCircuitFault sc1 = createZeroImpedanceTriphasedGroundFault("sc1", "B7");
-        ShortCircuitFault sc2 = createTriphasedGroundFault("sc2", "B7", new Complex(0.0001, 0.0002));
+        ShortCircuitFault sc1 = createZeroImpedanceThreePhaseFault("sc1", "B7");
+        ShortCircuitFault sc2 = createThreePhaseFault("sc2", "B7", new Complex(0.0001, 0.0002));
 
         List<ShortCircuitFault> faultList = List.of(sc1, sc2);
 
@@ -660,11 +660,11 @@ public class ShortCircuitBalancedTest {
         );
     }
 
-    private static ShortCircuitFault createZeroImpedanceTriphasedGroundFault(String id, String busId) {
-        return createTriphasedGroundFault(id, busId, Complex.ZERO);
+    private static ShortCircuitFault createZeroImpedanceThreePhaseFault(String id, String busId) {
+        return createThreePhaseFault(id, busId, Complex.ZERO);
     }
 
-    private static ShortCircuitFault createTriphasedGroundFault(String id, String busId, Complex impedance) {
+    private static ShortCircuitFault createThreePhaseFault(String id, String busId, Complex impedance) {
         return new ShortCircuitFault(new CalculationLocation(busId), id, busId, new ShortCircuitFaultImpedance(impedance),
                 ShortCircuitFault.ShortCircuitType.THREE_PHASE);
     }
