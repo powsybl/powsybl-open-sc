@@ -87,7 +87,7 @@ class ScLineToLineTest {
         OpenShortCircuitParameters openScParameters = new OpenShortCircuitParameters().setLoadFlowParameters(loadFlowParameters);
         scp.addExtension(OpenShortCircuitParameters.class, openScParameters);
 
-        ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, faultList, new ShortCircuitNormIec());
+        ShortCircuitBalancedEngine scbEngine = new ShortCircuitBalancedEngine(network, scp, faultList, new ShortCircuitNormIec());
 
         scbEngine.run();
 
@@ -346,7 +346,7 @@ class ScLineToLineTest {
         return new ShortCircuitFault(new CalculationLocation(busId), id, busId, impedance, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
     }
 
-    private static double getIk(ShortCircuitUnbalancedEngine scbEngine, ShortCircuitFault fault) {
+    private static double getIk(AbstractShortCircuitEngine scbEngine, ShortCircuitFault fault) {
         return scbEngine.resultsPerFault.get(fault).getIk().abs();
     }
 

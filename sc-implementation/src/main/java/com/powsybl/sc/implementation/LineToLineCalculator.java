@@ -17,9 +17,8 @@ import static com.powsybl.sc.extensions.FortescueConstants.FORTESCUE_A2;
  */
 public class LineToLineCalculator extends AbstractShortCircuitCalculator {
 
-    public LineToLineCalculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault, Complex initV) {
-        super(zdf, zof, zFault, initV);
-
+    public LineToLineCalculator(Complex zdf, ShortCircuitFaultImpedance zFault, Complex initV) {
+        super(zdf, zFault, initV);
     }
 
     public void computeCurrents() {

@@ -167,12 +167,11 @@ public class ShortCircuitBalancedTest {
         List<Fault> faults = List.of(bf1, bf2);
 
         ShortCircuitAnalysisResult scar = provider.run(nt2, faults, scp, cm, Collections.emptyList()).join();
+        List<FaultResult> frs = scar.getFaultResults();
 
-        MagnitudeFaultResult m0 = (MagnitudeFaultResult) scar.getFaultResult("F1");
-        MagnitudeFaultResult m1 = (MagnitudeFaultResult) scar.getFaultResult("F2");
-
-        assertEquals(2916.471923828125, m0.getCurrent(), DELTA_I_A);
-        assertEquals(2756.23681640625, m1.getCurrent(), DELTA_I_A);
+        assertMagnitudeCurrents(frs, new double[]{2916.471923828125, 2756.23681640625});
+        assertBusVoltages(frs, new double[]{0.25409779, 0.0848021209}, 1);
+        assertFeederCurrents(frs, new double[]{2858.16968, 2697.89844}, "G1"); // TODO: fix opensc
     }
 
     @Test

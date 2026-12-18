@@ -235,35 +235,36 @@ public class ShortCircuitResult {
                 resultDirectBus1Feeders.addItofeedersSum(di1);
                 resultDirectBus2Feeders.addItofeedersSum(di2);
 
+                PiModel piModel = branch.getPiModel();
+                Complex zBranch;
+                if (parameters.isWithNeutralPosition()
+                        && piModel instanceof PiModelArray piModelArray) {
+                    zBranch = new Complex(piModelArray.getModel(0).getR(), piModelArray.getModel(0).getX());
+                } else {
+                    zBranch = new Complex(branch.getPiModel().getR(), branch.getPiModel().getX());
+                }
+                resultDirectBus1Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.ONE), di1));
+                resultDirectBus2Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.TWO), di2));
+
                 if (shortCircuitFault.getType() == THREE_PHASE) {
                     branchDi1.put(branch, new FortescueValue(di1.abs(), di1.getArgument()));
                     branchDi2.put(branch, new FortescueValue(di2.abs(), di2.getArgument()));
-
-                    PiModel piModel = branch.getPiModel();
-                    Complex zBranch;
-                    if (parameters.isWithNeutralPosition()
-                            && piModel instanceof PiModelArray piModelArray) {
-                        zBranch = new Complex(piModelArray.getModel(0).getR(), piModelArray.getModel(0).getX());
-                    } else {
-                        zBranch = new Complex(branch.getPiModel().getR(), branch.getPiModel().getX());
-                    }
-
-                    resultDirectBus1Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.ONE), di1));
-                    resultDirectBus2Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.TWO), di2));
                     continue;
                 }
 
                 // Homopolar
-                ComplexMatrix dio = getDiFromDv(branch, dv1Fort, dv2Fort, FortescueType.HOMOPOLAR, parameters, openScParameters);
-                Complex dio1 = dio.get(0, 0);
-                Complex dio2 = dio.get(1, 0);
+                Complex dio1 = Complex.ZERO;
+                Complex dio2 = Complex.ZERO;
+                if (hasHomopolarFeeders()) {
+                    ComplexMatrix dio = getDiFromDv(branch, dv1Fort, dv2Fort, FortescueType.HOMOPOLAR, parameters, openScParameters);
+                    dio1 = dio.get(0, 0);
+                    dio2 = dio.get(1, 0);
 
-                FeedersAtBusResult resultHomopolarBus1Feeders = feedersResultsHomopolar.get(bus1); // TODO : homopolar
-                FeedersAtBusResult resultHomopolarBus2Feeders = feedersResultsHomopolar.get(bus2); // TODO : homopolar
-                // Feeders : compute the sum of currents from branches at each bus
-                // dI coming from branch to the bus are added to the actual sum of current at bus
-                resultHomopolarBus1Feeders.addItofeedersSum(dio1);
-                resultHomopolarBus2Feeders.addItofeedersSum(dio2);
+                    // Feeders : compute the sum of currents from branches at each bus
+                    // dI coming from branch to the bus are added to the actual sum of current at bus
+                    feedersResultsHomopolar.get(bus1).addItofeedersSum(dio1);
+                    feedersResultsHomopolar.get(bus2).addItofeedersSum(dio2);
+                }
 
                 // Inverse
                 ComplexMatrix dii = getDiFromDv(branch, dv1Fort, dv2Fort, FortescueType.INVERSE, parameters, openScParameters);
@@ -304,9 +305,10 @@ public class ShortCircuitResult {
             }
 
             // Homopolar
-            FeedersAtBus busFeedersHomopolar = eqSysFeedersHomopolar.lfBusToFeeders.get(bus);
-            FeedersAtBusResult feedersAtBusResultHomopolar = new FeedersAtBusResult(busFeedersHomopolar);
-            feedersResultsHomopolar.put(bus, feedersAtBusResultHomopolar);
+            if (hasHomopolarFeeders()) {
+                FeedersAtBus busFeedersHomopolar = eqSysFeedersHomopolar.lfBusToFeeders.get(bus);
+                feedersResultsHomopolar.put(bus, new FeedersAtBusResult(busFeedersHomopolar));
+            }
 
             // Inverse
             FeedersAtBus busFeedersInverse = eqSysFeedersDirect.lfBusToFeeders.get(bus); // for now we use direct feeder impedance to compute inverse current
@@ -328,12 +330,17 @@ public class ShortCircuitResult {
                 continue;
             }
 
-            FeedersAtBusResult busFeedersHomopolar = feedersResultsHomopolar.get(bus);
-            busFeedersHomopolar.updateContributions();
+            if (hasHomopolarFeeders()) {
+                feedersResultsHomopolar.get(bus).updateContributions();
+            }
 
             FeedersAtBusResult busFeedersInverse = feedersResultsInverse.get(bus);
             busFeedersInverse.updateContributions();
         }
+    }
+
+    private boolean hasHomopolarFeeders() {
+        return eqSysFeedersHomopolar != null;
     }
 
     public Complex getId() {

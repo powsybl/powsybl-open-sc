@@ -62,14 +62,14 @@ public class TheveninTest {
 
         thEq.run();
         Map<String, ImpedanceLinearResolutionResult> resultByBusId =
-                thEq.getImpedanceLinearResolution().results.entrySet().stream()
+                thEq.getImpedanceLinearResolution().getResults().entrySet().stream()
                         .collect(Collectors.toMap(
                                 entry -> entry.getKey().getId(),
                                 Map.Entry::getValue
                         ));
         assertImpedance(new Complex(0.0027661335620416884, 0.16629396899928067), resultByBusId.get("VL_2_0").getZthEq());
         assertImpedance(new Complex(0.0030247992008329934, 0.1833452236067607), resultByBusId.get("VL_4_0").getZthEq());
-        //assertEquals(0.16522876711663945, thEq.results.get(0).getDvr1().get(0), 0.000001);
+        //assertEquals(0.16522876711663945, thEq.getResults().get(0).getDvr1().get(0), 0.000001);
 
     }
 
@@ -87,7 +87,7 @@ public class TheveninTest {
 
         thEq.run();
         Map<String, ImpedanceLinearResolutionResult> resultByBusId =
-                thEq.getImpedanceLinearResolution().results.entrySet().stream()
+                thEq.getImpedanceLinearResolution().getResults().entrySet().stream()
                         .collect(Collectors.toMap(
                                 entry -> entry.getKey().getId(),
                                 Map.Entry::getValue
@@ -114,7 +114,7 @@ public class TheveninTest {
 
         thEq.run();
         Map<String, ImpedanceLinearResolutionResult> resultByBusId =
-                thEq.getImpedanceLinearResolution().results.entrySet().stream()
+                thEq.getImpedanceLinearResolution().getResults().entrySet().stream()
                         .collect(Collectors.toMap(
                                 entry -> entry.getKey().getId(),
                                 Map.Entry::getValue
@@ -135,7 +135,7 @@ public class TheveninTest {
         TheveninEquivalent thEq = new TheveninEquivalent(network2n, locationList, shortCircuitParameters);
         thEq.run();
         Map<String, ImpedanceLinearResolutionResult> resultByBusId =
-                thEq.getImpedanceLinearResolution().results.entrySet().stream()
+                thEq.getImpedanceLinearResolution().getResults().entrySet().stream()
                         .collect(Collectors.toMap(
                                 entry -> entry.getKey().getId(),
                                 Map.Entry::getValue
@@ -154,7 +154,7 @@ public class TheveninTest {
         TheveninEquivalent thEq = new TheveninEquivalent(network2nTfo, locationList, shortCircuitParameters);
         thEq.run();
         Map<String, ImpedanceLinearResolutionResult> resultByBusId =
-                thEq.getImpedanceLinearResolution().results.entrySet().stream()
+                thEq.getImpedanceLinearResolution().getResults().entrySet().stream()
                         .collect(Collectors.toMap(
                                 entry -> entry.getKey().getId(),
                                 Map.Entry::getValue
@@ -175,7 +175,7 @@ public class TheveninTest {
         TheveninEquivalent thEq = new TheveninEquivalent(network4nShunt, locationList, shortCircuitParameters);
         thEq.run();
         Map<String, ImpedanceLinearResolutionResult> resultByBusId =
-                thEq.getImpedanceLinearResolution().results.entrySet().stream()
+                thEq.getImpedanceLinearResolution().getResults().entrySet().stream()
                         .collect(Collectors.toMap(
                                 entry -> entry.getKey().getId(),
                                 Map.Entry::getValue

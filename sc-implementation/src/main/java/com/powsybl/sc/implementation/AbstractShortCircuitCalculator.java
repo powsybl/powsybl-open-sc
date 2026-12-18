@@ -32,6 +32,11 @@ public abstract class AbstractShortCircuitCalculator {
         this.initV = initV;
     }
 
+    protected AbstractShortCircuitCalculator(Complex zdf, ShortCircuitFaultImpedance zfault, Complex initV) {
+        // for faults that only involve the direct (and inverse) sequence networks
+        this(zdf, null, zfault, initV);
+    }
+
     public Complex getIo() {
         return io;
     }

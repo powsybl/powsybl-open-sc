@@ -13,8 +13,8 @@ import org.apache.commons.math3.complex.Complex;
  * @author Thoi-Nay Vo <thoi-nay.vo at artelys.com>
  */
 public class ThreePhaseCalculator extends AbstractShortCircuitCalculator {
-    protected ThreePhaseCalculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zfault, Complex initV) {
-        super(zdf, zof, zfault, initV);
+    public ThreePhaseCalculator(Complex zdf, ShortCircuitFaultImpedance zfault, Complex initV) {
+        super(zdf, zfault, initV);
     }
 
     @Override

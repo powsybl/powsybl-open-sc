@@ -88,15 +88,18 @@ public class ScSinglePhaseTest {
         ShortCircuitFault sc7 = new ShortCircuitFault(new CalculationLocation("B2"), "sc5z", "B2", scz2, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
         ShortCircuitFault sc8 = new ShortCircuitFault(new CalculationLocation("B3"), "sc6z", "B3", scz2, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
 
-        List<ShortCircuitFault> faultList = List.of(sc1, sc2, sc3, sc4, sc5, sc6, sc7, sc8);
-
         ShortCircuitNormIec shortCircuitNormIec = new ShortCircuitNormIec();
-        ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, faultList, shortCircuitNormIec);
-
+        ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, List.of(sc1, sc2, sc3, sc4, sc6, sc8), shortCircuitNormIec);
         scbEngine.run();
+        // LINE_TO_LINE faults do not use the homopolar network, they are computed by the balanced engine
+        ShortCircuitBalancedEngine lineToLineEngine = new ShortCircuitBalancedEngine(network, scp, List.of(sc5, sc7), shortCircuitNormIec);
+        lineToLineEngine.run();
+
         Map<String, Double> values = new HashMap<>();
-        for (Map.Entry<ShortCircuitFault, ShortCircuitResult> res : scbEngine.resultsPerFault.entrySet()) {
-            values.put(res.getKey().getFaultId(), res.getValue().getIk().abs());
+        for (AbstractShortCircuitEngine engine : List.of(scbEngine, lineToLineEngine)) {
+            for (Map.Entry<ShortCircuitFault, ShortCircuitResult> res : engine.getResultsPerFault().entrySet()) {
+                values.put(res.getKey().getFaultId(), res.getValue().getIk().abs());
+            }
         }
 
         //I"k = sqrt(3) * cmax * Un /(Zeq)

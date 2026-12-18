@@ -82,8 +82,10 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
         // lists to store the results
         List<FaultResult> faultResults = new ArrayList<>();
 
-        List<ShortCircuitFault> balancedFaults = faultsList.stream().filter(scFaults -> scFaults.getType() == ShortCircuitFault.ShortCircuitType.THREE_PHASE).toList();
-        List<ShortCircuitFault> unbalancedFaults = faultsList.stream().filter(scFaults -> scFaults.getType() != ShortCircuitFault.ShortCircuitType.THREE_PHASE).toList();
+        List<ShortCircuitFault> balancedFaults = faultsList.stream()
+                .filter(scFault -> ShortCircuitBalancedEngine.SUPPORTED_FAULT_TYPES.contains(scFault.getType())).toList();
+        List<ShortCircuitFault> unbalancedFaults = faultsList.stream()
+                .filter(scFault -> ShortCircuitUnbalancedEngine.SUPPORTED_FAULT_TYPES.contains(scFault.getType())).toList();
         if (!balancedFaults.isEmpty()) {
             runBalancedAnalysis(network, parameters, scFaultToFault, balancedFaults, faultResults);
         }
@@ -266,7 +268,7 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
             CalculationLocation location = new CalculationLocation(branchBusIds.getKey(), branchBusIds.getValue(), branchFault.getProportionalLocation());
             // Convert fault impedance from Ohm into PerUnit
             Complex zFaultToGroundPerUnit = zFaultToGround.divide(new Complex(getZPerUnitForBranch(fault, network), 0));
-            ShortCircuitFaultImpedance scz = new ShortCircuitFaultImpedance(zFaultToGroundPerUnit);
+            ShortCircuitFaultImpedance scz = toFaultImpedance(zFaultToGroundPerUnit, scType);
             sc = new ShortCircuitFault(location, branchFault.getId(), elementId, scz, scType);
             checkForBranchNominalVoltageCoherency(network, branchBusIds.getKey(), branchBusIds.getValue());
         } else { //Bus fault
@@ -277,12 +279,20 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
             }
             // Convert fault impedance from Ohm into PerUnit
             Complex zFaultToGroundPerUnit = zFaultToGround.divide(new Complex(getZPerUnitForBus(fault, network), 0));
-            ShortCircuitFaultImpedance scz = new ShortCircuitFaultImpedance(zFaultToGroundPerUnit);
+            ShortCircuitFaultImpedance scz = toFaultImpedance(zFaultToGroundPerUnit, scType);
             sc = new ShortCircuitFault(new CalculationLocation(busId), fault.getId(), elementId, scz, scType);
         }
 
         faultsList.add(sc);
         scFaultToFault.put(sc, fault);
+    }
+
+    private static ShortCircuitFaultImpedance toFaultImpedance(Complex zFaultPerUnit, ShortCircuitFault.ShortCircuitType scType) {
+        // a line-to-line fault has no connection to the ground: the fault impedance is between the two faulted phases
+        if (scType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE) {
+            return new ShortCircuitFaultImpedance(Complex.ZERO, zFaultPerUnit, Complex.ZERO);
+        }
+        return new ShortCircuitFaultImpedance(zFaultPerUnit);
     }
 
     private Complex computeFaultImpedanceToGround(Fault fault) {

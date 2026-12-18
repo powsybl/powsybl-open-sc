@@ -50,7 +50,7 @@ public class ImpedanceLinearResolution {
 
     private final List<Complex> initialVoltages;
 
-    public final Map<LfBus, ImpedanceLinearResolutionResult> results = new HashMap<>();
+    private final Map<LfBus, ImpedanceLinearResolutionResult> results = new HashMap<>();
 
     public ImpedanceLinearResolution(Network network, LfNetwork lfNetwork, List<CalculationLocation> calculationLocations,
                                      List<Complex> initialVoltages,
@@ -280,5 +280,9 @@ public class ImpedanceLinearResolution {
                     "Impedance block values xth : z12 and Z21 of nodes Bus1 = {" + bus1Id + "} and Bus2 = {" + bus2Id +
                             "} have inconsitant values z12= " + z1.getImaginary() + " z21=" + z2.getImaginary());
         }
+    }
+
+    public Map<LfBus, ImpedanceLinearResolutionResult> getResults() {
+        return results;
     }
 }
