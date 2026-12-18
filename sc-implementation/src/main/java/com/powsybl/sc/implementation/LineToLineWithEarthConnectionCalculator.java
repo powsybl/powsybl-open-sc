@@ -18,9 +18,9 @@ import static com.powsybl.sc.extensions.FortescueConstants.FORTESCUE_A2;
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-public class BiphasedGroundShortCircuitCalculator extends AbstractShortCircuitCalculator {
+public class LineToLineWithEarthConnectionCalculator extends AbstractShortCircuitCalculator {
 
-    public BiphasedGroundShortCircuitCalculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault, Complex initV) {
+    public LineToLineWithEarthConnectionCalculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault, Complex initV) {
         super(zdf, zof, zFault, initV);
 
     }

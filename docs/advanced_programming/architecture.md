@@ -17,8 +17,9 @@ The `sc-implementation` module has two packages.
   PowSyBl faults into `ShortCircuitFault`, runs the engines and converts their results into `FaultResult`.
 - `ShortCircuitBalancedEngine` and `ShortCircuitUnbalancedEngine`, which extend `AbstractShortCircuitEngine`: they load
   the network, solve the linear systems and build one `ShortCircuitResult` per fault.
-- `MonophasedShortCircuitCalculator`, `BiphasedShortCircuitCalculator`, `BiphasedGroundShortCircuitCalculator` and
-  `BiphasedCommonSupportShortCircuitCalculator`: they compute the sequence currents and voltages of an unbalanced fault
+- `SinglePhaseCalculator`, `LineToLineCalculator`, `LineToLineWithEarthConnectionCalculator` and
+  `LineToLineCommonSupportCalculator` (with `CommonSupportC1A2Calculator`, `CommonSupportC1B2Calculator` and
+  `CommonSupportC1C2Calculator`): they compute the sequence currents and voltages of an unbalanced fault
   from the Thevenin impedances.
 - `ShortCircuitNorm`, with `ShortCircuitNormNone` and `ShortCircuitNormIec`: voltage factors and correction factors.
 - `ShortCircuitResult`: currents, voltages and feeder results of one fault, in per-unit.

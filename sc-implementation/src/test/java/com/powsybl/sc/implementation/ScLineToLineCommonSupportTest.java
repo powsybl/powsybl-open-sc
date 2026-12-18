@@ -10,6 +10,7 @@ package com.powsybl.sc.implementation;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.sc.util.ReferenceNetwork;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-class ShortCircuitBiphasedCommonSupportTest {
+class ScLineToLineCommonSupportTest {
 
     private ShortCircuitParameters scp;
 
@@ -35,11 +36,11 @@ class ShortCircuitBiphasedCommonSupportTest {
     }
 
     @Test
-    void shortCircuitIec31BiphasedCommonSupport() {
+    void shortCircuitIec31LineToLineCommonSupport() {
 
         Network network = ReferenceNetwork.create6NodesIec9094();
 
-        ShortCircuitFault sc1 = createZeroImpedanceBiphasedCommonSupportFault("B2", "B3", "sc1", "B2", ShortCircuitFault.ShortCircuitBiphasedType.C1_A2);
+        ShortCircuitFault sc1 = createZeroImpedanceCommonSupportFault("B2", "B3", "sc1", "B2", ShortCircuitFault.CommonSupportPhasePair.C1_A2);
         List<ShortCircuitFault> faultList = List.of(sc1);
 
         ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, faultList, new ShortCircuitNormIec());
@@ -51,12 +52,12 @@ class ShortCircuitBiphasedCommonSupportTest {
     }
 
     @Test
-    void shortCircuitIec31MultiBiphasedCommonSupport() {
+    void shortCircuitIec31MultiLineToLineCommonSupport() {
 
         Network network = ReferenceNetwork.create6NodesIec9094();
-        ShortCircuitFault sc1 = createZeroImpedanceBiphasedCommonSupportFault("B2", "B3", "sc1", "B2", ShortCircuitFault.ShortCircuitBiphasedType.C1_B2);
-        ShortCircuitFault sc2 = createZeroImpedanceBiphasedCommonSupportFault("B4", "B5", "sc2", "B4", ShortCircuitFault.ShortCircuitBiphasedType.C1_C2);
-        // TODO : a list that contains BIPHASED_COMMON_SUPPORT with the same nodes is not supported yet : FIX_ME
+        ShortCircuitFault sc1 = createZeroImpedanceCommonSupportFault("B2", "B3", "sc1", "B2", ShortCircuitFault.CommonSupportPhasePair.C1_B2);
+        ShortCircuitFault sc2 = createZeroImpedanceCommonSupportFault("B4", "B5", "sc2", "B4", ShortCircuitFault.CommonSupportPhasePair.C1_C2);
+        // TODO : a list that contains LINE_TO_LINE_COMMON_SUPPORT with the same nodes is not supported yet : FIX_ME
         List<ShortCircuitFault> faultList = List.of(sc1, sc2);
 
         ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, faultList, new ShortCircuitNormIec());
@@ -73,10 +74,10 @@ class ShortCircuitBiphasedCommonSupportTest {
         return scbEngine.resultsPerFault.get(fault).getDefaultIk().abs();
     }
 
-    private static ShortCircuitFault createZeroImpedanceBiphasedCommonSupportFault(String busId1, String busId2, String id, String elementId,
-                                                                                   ShortCircuitFault.ShortCircuitBiphasedType biphasedType) {
-        return new ShortCircuitFault(busId1, busId2, id, elementId, new ShortCircuitFaultImpedance(Complex.ZERO),
-                ShortCircuitFault.ShortCircuitType.BIPHASED_COMMON_SUPPORT, biphasedType);
+    private static ShortCircuitFault createZeroImpedanceCommonSupportFault(String busId1, String busId2, String id, String elementId,
+                                                                                   ShortCircuitFault.CommonSupportPhasePair commonSupportPhasePair) {
+        return new ShortCircuitFault(new CalculationLocation(busId1, busId2), id, elementId, new ShortCircuitFaultImpedance(Complex.ZERO),
+                ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_COMMON_SUPPORT, commonSupportPhasePair);
     }
 
 }

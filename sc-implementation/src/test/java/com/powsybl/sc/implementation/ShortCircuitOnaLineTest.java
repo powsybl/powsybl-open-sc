@@ -12,6 +12,7 @@ import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.openloadflow.network.LfBranch;
 import com.powsybl.openloadflow.network.LfNetwork;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.sc.util.ReferenceNetwork;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import com.powsybl.shortcircuit.StudyType;
@@ -143,13 +144,13 @@ public class ShortCircuitOnaLineTest {
         // This test shows the possibility to compute the Thevenin impedance in the middle of a line, knowing Zth at each end of the line
         Network network = ReferenceNetwork.create6NodeIec9094Plus();
 
-        ShortCircuitFault sc1 = createZeroImpedanceMonophasedFault("F1", "B3");
-        ShortCircuitFault sc2 = createZeroImpedanceMonophasedFault("F2", "B4");
-        ShortCircuitFault sc3 = createZeroImpedanceMonophasedFault("F3", "B6");
-        ShortCircuitFault sc4 = createZeroImpedanceMonophasedFault("F4", "B5");
-        ShortCircuitFault sc5 = createZeroImpedanceMonophasedFault("F5", "B55");
-        ShortCircuitFault sc6 = createZeroImpedanceMonophasedFault("F6", "B25");
-        ShortCircuitFault sc7 = createZeroImpedanceMonophasedFault("F7", "B2");
+        ShortCircuitFault sc1 = createZeroImpedanceSinglePhaseFault("F1", "B3");
+        ShortCircuitFault sc2 = createZeroImpedanceSinglePhaseFault("F2", "B4");
+        ShortCircuitFault sc3 = createZeroImpedanceSinglePhaseFault("F3", "B6");
+        ShortCircuitFault sc4 = createZeroImpedanceSinglePhaseFault("F4", "B5");
+        ShortCircuitFault sc5 = createZeroImpedanceSinglePhaseFault("F5", "B55");
+        ShortCircuitFault sc6 = createZeroImpedanceSinglePhaseFault("F6", "B25");
+        ShortCircuitFault sc7 = createZeroImpedanceSinglePhaseFault("F7", "B2");
 
         List<ShortCircuitFault> faultList = List.of(sc1, sc2, sc3, sc4, sc5, sc6, sc7);
 
@@ -186,12 +187,12 @@ public class ShortCircuitOnaLineTest {
         assertEquals(7.284963377037304, val.get(sc3) * coefPeakc.get(sc3) * Math.sqrt(2.), 0.00001);
     }
 
-    private static ShortCircuitFault createZeroImpedanceMonophasedFault(String id, String busId) {
-        return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.MONOPHASED);
+    private static ShortCircuitFault createZeroImpedanceSinglePhaseFault(String id, String busId) {
+        return new ShortCircuitFault(new CalculationLocation(busId), id, busId, new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.SINGLE_PHASE);
     }
 
     private static ShortCircuitFault createZeroImpedanceTriphasedGroundFault(String id, String busId) {
-        return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND);
+        return new ShortCircuitFault(new CalculationLocation(busId), id, busId, new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.THREE_PHASE);
     }
 
     public static Complex getZa(Complex zth1, Complex zth2, Complex zl) {

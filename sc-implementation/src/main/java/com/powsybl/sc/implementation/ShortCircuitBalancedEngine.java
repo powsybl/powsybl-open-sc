@@ -8,231 +8,95 @@
 package com.powsybl.sc.implementation;
 
 import com.powsybl.iidm.network.Network;
-import com.powsybl.openloadflow.network.LfBranch;
 import com.powsybl.openloadflow.network.LfBus;
-import com.powsybl.openloadflow.network.LfNetwork;
-import com.powsybl.sc.extensions.ShortCircuitAnalysisType;
-import com.powsybl.sc.util.*;
+import com.powsybl.sc.util.AdmittanceType;
+import com.powsybl.sc.util.FeedersAtLfNetwork;
+import com.powsybl.sc.util.ImpedanceLinearResolutionResult;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
 
-import java.util.HashMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-
-import static com.powsybl.sc.util.ShortCircuitHelper.fillInitialVoltages;
+import java.util.Set;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
 public class ShortCircuitBalancedEngine extends AbstractShortCircuitEngine {
 
+    public static final Set<ShortCircuitFault.ShortCircuitType> SUPPORTED_FAULT_TYPES = EnumSet.of(
+            ShortCircuitFault.ShortCircuitType.THREE_PHASE,
+            ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
+
+    private FeedersAtLfNetwork directFeeders;
+
     public ShortCircuitBalancedEngine(Network network, ShortCircuitParameters parameters, List<ShortCircuitFault> shortCircuitFaults, ShortCircuitNorm shortCircuitNorm) {
         super(network, parameters, shortCircuitFaults, shortCircuitNorm);
     }
 
     @Override
-    public void run() { //can handle both selective and systematic analysis with one single matrix inversion
-        initialVoltages = fillInitialVoltages(lfNetwork, shortCircuitParameters);
-
-        // building a contingency list with all voltage levels
-        if (openShortCircuitParameters.getShortCircuitAnalysisType() == ShortCircuitAnalysisType.SYSTEMATIC) {
-            buildSystematicList(ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND);
-        }
-
-        buildFaultListsFromInputs();
-        List<CalculationLocation> solverLocationList = shortCircuitFaults.stream().map(ShortCircuitFault::getCalculationLocation).toList();
-
-        ImpedanceLinearResolution directResolution = new ImpedanceLinearResolution(
-                network,
-                lfNetwork,
-                solverLocationList,
-                initialVoltages,
-                AdmittanceType.ADM_THEVENIN,
-                shortCircuitParameters);
-
-        directResolution.run();
-
-        //Build the ShortCircuit results using the Thevenin computation results
-        resultsPerFault.clear();
-        shortCircuitFaults.forEach(fault -> {
-            switch (fault.getShortCircuitFaultType()) {
-                case BUS -> processBusShortCircuitFaults(fault, lfNetwork, directResolution);
-                case BRANCH -> processBranchShortCircuitFaults(fault, lfNetwork, directResolution);
-            }
-        });
-
+    public Set<ShortCircuitFault.ShortCircuitType> getSupportedFaultTypes() {
+        return SUPPORTED_FAULT_TYPES;
     }
 
-    /**
-     * Computes Id = Eth / (Zth + Zf) for a fault.
-     */
-    private static Complex computeFaultCurrent(Complex vInit, Complex zth, Complex zf) {
-        return vInit.divide(zf.add(zth));
+    @Override
+    protected ShortCircuitFault.ShortCircuitType getSystematicFaultType() {
+        return ShortCircuitFault.ShortCircuitType.THREE_PHASE;
     }
 
-    /**
-     * Fills the ShortCircuitResult with delta Voltages used to compute post-fault voltages.
-     * Only computed if enabled in the parameters.
-     * busToZknf maps each bus number to the Zknf contribution used to derive its delta-V:
-     * deltaV(bus) = -Id * zknf(bus).
-     */
-    private void updateVoltageProfileIfNeeded(ShortCircuitResult res, LfNetwork lfNetwork, Complex id, Map<Integer, Complex> busToZknf) {
-        if (!shortCircuitParameters.isWithVoltageResult()) {
-            return;
-        }
-        res.setLfNetwork(lfNetwork);
-        res.setTrueVoltageProfileUpdate();
+    @Override
+    protected void computeResults() {
+        // selective and systematic analysis are both handled with one single matrix inversion
+        Map<LfBus, ImpedanceLinearResolutionResult> directResults = getResolutionResultsPerBus(AdmittanceType.ADM_THEVENIN);
+        directFeeders = createInjectionFeeders(AdmittanceType.ADM_THEVENIN);
 
-        int nbBuses = lfNetwork.getBuses().size();
-        res.createEmptyFortescueVoltageVector(nbBuses);
-
-        for (Map.Entry<Integer, Complex> zd : busToZknf.entrySet()) {
-            Complex deltaV = zd.getValue().multiply(id).multiply(-1.);
-            res.fillVoltageInFortescueVector(zd.getKey(), deltaV);
+        for (ShortCircuitFault fault : shortCircuitFaults) {
+            FaultPointThevenin direct = computeTheveninAtFault(fault, directResults, AdmittanceType.ADM_THEVENIN);
+            ShortCircuitResult result = switch (fault.getType()) {
+                case THREE_PHASE -> buildThreePhaseResult(fault, direct);
+                case LINE_TO_LINE -> buildLineToLineResult(fault, direct);
+                default -> throw new IllegalStateException("Unexpected short circuit type: " + fault.getType());
+            };
+            addResult(fault, result);
         }
     }
 
-    protected void processBusShortCircuitFaults(ShortCircuitFault shortCircuitFault, LfNetwork lfNetwork, ImpedanceLinearResolution directResolution) {
-        String busId = shortCircuitFault.getCalculationLocation().getLfBusInfo();
-
-        LfBus lfBus = lfNetwork.getBusById(busId);
-        if (lfBus == null) {
-            throw new IllegalStateException("Bus not found: " + busId);
-        }
-
-        ImpedanceLinearResolution.ImpedanceLinearResolutionResult linearResolutionResult = directResolution.results.get(lfBus);
-        if (linearResolutionResult == null) {
-            throw new IllegalStateException("No impedance resolution result found for bus: " + busId);
-        }
-
-        // For each contingency that matches the given bus of the linear resolution we compute:
-        // If = Eth / (Zth + Zf) gives:
-
-        // values that does not change for a given bus in input
-        Complex vInit = linearResolutionResult.getEth();
-        Complex zth = linearResolutionResult.getZthEq();
-
-        Complex zfToGround = shortCircuitFault.getZf().zg();
-        Complex id = computeFaultCurrent(vInit, zth, zfToGround);
+    private ShortCircuitResult buildThreePhaseResult(ShortCircuitFault fault, FaultPointThevenin direct) {
+        ThreePhaseCalculator calculator = new ThreePhaseCalculator(direct.zth(), fault.getZf(), direct.eth());
+        calculator.computeCurrents();
+        Complex id = calculator.getId();
 
         // The post-fault voltage values at faulted bus are computed as follow :
         // [Vk_r] = [Vk_r_init] - i_nf_r * [zknf_r] + i_nf_i * [zknf_i]
         // [Vk_i] = [Vk_i_init] - i_nf_r * [zknf_i] - i_nf_i * [zknf_Vr]
-        Complex zknf = linearResolutionResult.getZknf();
-        Complex dv = id.multiply(zknf).multiply(-1.);
-        Complex zth20hz = linearResolutionResult.getZthEq20Hz();
+        Complex dv = id.multiply(direct.zknf()).negate();
+        ShortCircuitResult result = new ShortCircuitResult(fault, direct.lfBus(), id, direct.zth(), direct.eth(), dv,
+                directFeeders, shortCircuitNorm, direct.zth20Hz());
 
-        ShortCircuitResult res = new ShortCircuitResult(shortCircuitFault, lfBus, id, zth, vInit, dv,
-                linearResolutionResult.getEqSysFeeders(), shortCircuitNorm, zth20hz);
-
-        updateVoltageProfileIfNeeded(res, lfNetwork, id, linearResolutionResult.getBusToZknf());
-
-        res.updateFeedersResult(shortCircuitParameters, openShortCircuitParameters); // feeders are updated only if voltageUpdate is made
-        resultsPerFault.put(shortCircuitFault, res);
-    }
-
-    protected void processBranchShortCircuitFaults(ShortCircuitFault shortCircuitFault, LfNetwork lfNetwork, ImpedanceLinearResolution directResolution) {
-        String bus1Id = shortCircuitFault.getCalculationLocation().getLfBusInfo();
-        String bus2Id = shortCircuitFault.getCalculationLocation().getLfBus2Info();
-        LfBranch lfLine = lfNetwork.getBranchById(shortCircuitFault.getElementId());
-
-        LfBus lfBus1 = lfNetwork.getBusById(bus1Id);
-        if (lfBus1 == null) {
-            throw new IllegalStateException("Bus not found: " + bus1Id);
-        }
-
-        ImpedanceLinearResolution.ImpedanceLinearResolutionResult linearResolutionResult1 = directResolution.results.get(lfBus1);
-        if (linearResolutionResult1 == null) {
-            throw new IllegalStateException("No impedance resolution result found for bus: " + bus1Id);
-        }
-
-        LfBus lfBus2 = lfNetwork.getBusById(bus2Id);
-        if (lfBus2 == null) {
-            throw new IllegalStateException("Bus not found: " + bus2Id);
-        }
-
-        // z12 and z22 come from the two-bus result stored on bus1's resolution
-        TwoBusImpedanceLinearResolutionResult twoBusResult = findTwoBusResult(linearResolutionResult1, lfBus2, bus1Id, bus2Id);
-
-        Complex vInit1 = linearResolutionResult1.getEth();
-        Complex vInit2 = twoBusResult.getV2();
-
-        Complex zthBus1 = linearResolutionResult1.getZthEq(); // Z11
-        Complex zthBus2 = twoBusResult.getZ22(); // Z22
-        Complex zthBus1Bus2 = twoBusResult.getZ12(); // Z12
-        Complex zthBus2Bus1 = twoBusResult.getZ21(); // Z21
-        Complex zLine = new Complex(lfLine.getPiModel().getR(), lfLine.getPiModel().getX());
-
-        double r = shortCircuitFault.getCalculationLocation().getProportionalLocationOnLine() / 100.0;
-        double s = 1 - r;
-
-        // Fix me: Following formulae imply that nominalV1 = nominalV2
-        // r: proportionFromBus1, s: proportionFromBus2
-        // vInit = vInit1 * r + vInit2 * s
-        Complex vInit = vInit1.multiply(r).add(vInit2.multiply(s));
-
-        // Zth = Z11*s*s + Z22*r*r + (Z12+Z21)*r*s + ZLine*r*s
-        Complex zth = zthBus1.multiply(s * s)
-                .add(zthBus2.multiply(r * r))
-                .add(zthBus1Bus2.multiply(r * s))
-                .add(zthBus2Bus1.multiply(r * s))
-                .add(zLine.multiply(r * s));
-
-        Complex zfToGround = shortCircuitFault.getZf().zg();
-        Complex id = computeFaultCurrent(vInit, zth, zfToGround);
-
-        // dv = -(s*Zq1 + r*Zq2)*Id
-        Complex dv = zthBus1.multiply(s)
-                .add(zthBus2.multiply(r))
-                .multiply(id.negate());
-
-        Complex zth20hzBus1 = linearResolutionResult1.getZthEq20Hz();
-        Complex zth20hzBus2 = twoBusResult.getZ22At20Hz();
-        Complex zth20hzBus1Bus2 = twoBusResult.getZ12At20Hz();
-        Complex zth20hzBus2Bus1 = twoBusResult.getZ21At20Hz();
-        Complex zLine20hz = get20HzLineImpedance(lfLine);
-        Complex zth20hz = zth20hzBus1.multiply(s * s)
-                .add(zth20hzBus2.multiply(r * r))
-                .add(zth20hzBus1Bus2.multiply(r * s))
-                .add(zth20hzBus2Bus1.multiply(r * s))
-                .add(zLine20hz.multiply(r * s));
-
-        ShortCircuitResult res = new ShortCircuitResult(shortCircuitFault, lfBus1, id, zth, vInit, dv,
-                linearResolutionResult1.getEqSysFeeders(), shortCircuitNorm, zth20hz);
-
-        Map<Integer, Complex> combinedBusToZknf = null;
-        if (shortCircuitParameters.isWithVoltageResult()) {
-            int nbBuses = lfNetwork.getBuses().size();
-            combinedBusToZknf = new HashMap<>();
-            for (int busNum = 0; busNum < nbBuses; busNum++) {
-                Complex zdBus1 = linearResolutionResult1.getBusToZknf().get(busNum);
-                Complex zdBus2 = twoBusResult.getBus2ToZknf().get(busNum);
-                combinedBusToZknf.put(busNum, zdBus1.multiply(s).add(zdBus2.multiply(r)));
+        if (initVoltageProfile(result)) {
+            for (Map.Entry<Integer, Complex> zd : direct.busToZknf().entrySet()) {
+                result.fillVoltageInFortescueVector(zd.getKey(), zd.getValue().multiply(id).negate());
             }
         }
-        updateVoltageProfileIfNeeded(res, lfNetwork, id, combinedBusToZknf);
-
-        res.updateFeedersResult(shortCircuitParameters, openShortCircuitParameters); // feeders are updated only if voltageUpdate is made
-        resultsPerFault.put(shortCircuitFault, res);
+        return result;
     }
 
-    private static TwoBusImpedanceLinearResolutionResult findTwoBusResult(
-            ImpedanceLinearResolution.ImpedanceLinearResolutionResult resultAtBus1, LfBus lfBus2, String bus1Id, String bus2Id) {
-        List<TwoBusImpedanceLinearResolutionResult> twoBusResults =
-                resultAtBus1.getTwoBusResults();
-        if (twoBusResults == null) {
-            throw new IllegalStateException("No two-bus impedance resolution results found for bus: " + bus1Id);
-        }
-        return twoBusResults.stream()
-                .filter(r -> r.getBus2() == lfBus2)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "No two-bus impedance resolution result found between bus " + bus1Id + " and bus " + bus2Id));
-    }
+    private ShortCircuitResult buildLineToLineResult(ShortCircuitFault fault, FaultPointThevenin direct) {
+        // no current flows to the ground: the homopolar network is not needed, and the inverse network is taken equal to the direct one
+        LineToLineCalculator calculator = new LineToLineCalculator(direct.zth(), fault.getZf(), direct.eth());
+        calculator.computeCurrents();
+        Complex id = calculator.getId();
+        Complex io = calculator.getIo();
+        Complex ii = calculator.getIi();
 
-    private Complex get20HzLineImpedance(LfBranch branch) {
-        double freqCoef = 20. / 50.;
-        return new Complex(branch.getPiModel().getR(), branch.getPiModel().getX() * freqCoef);
+        ShortCircuitResult result = new ShortCircuitResult(fault, direct.lfBus(),
+                id, io, ii,
+                direct.zth(), Complex.ZERO, direct.zth(),
+                direct.eth(), id.multiply(direct.zknf()).negate(), Complex.ZERO, ii.multiply(direct.zknf()).negate(),
+                directFeeders, null, shortCircuitNorm, direct.zth20Hz(), Complex.ZERO);
+
+        fillSequenceVoltageProfile(result, direct, null, id, io, ii);
+        return result;
     }
 }

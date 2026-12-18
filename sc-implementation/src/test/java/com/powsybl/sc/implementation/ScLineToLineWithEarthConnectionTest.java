@@ -10,6 +10,7 @@ package com.powsybl.sc.implementation;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.sc.util.ReferenceNetwork;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import com.powsybl.shortcircuit.StudyType;
@@ -24,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-class ShortCircuitBiphasedGroundTest {
+class ScLineToLineWithEarthConnectionTest {
 
     private LoadFlowParameters loadFlowParameters;
 
@@ -38,14 +39,14 @@ class ShortCircuitBiphasedGroundTest {
     void shortCircuit6NodesIec9094() {
         Network network = ReferenceNetwork.create6NodesIec9094();
 
-        ShortCircuitFaultImpedance scZ1 = new ShortCircuitFaultImpedance(new Complex(0.));
-        ShortCircuitFault sc1 = createBiphasedGroundFault("sc1", "B3", scZ1);
+        ShortCircuitFaultImpedance scZ1 = new ShortCircuitFaultImpedance(Complex.ZERO);
+        ShortCircuitFault sc1 = createLineToLineWithEarthConnectionFault("sc1", "B3", scZ1);
 
-        ShortCircuitFaultImpedance scZ2 = new ShortCircuitFaultImpedance(new Complex(0.), new Complex(0.0001, 0.0002), new Complex(0.0003, 0.0004));
-        ShortCircuitFault sc2 = createBiphasedGroundFault("sc2", "B3", scZ2);
+        ShortCircuitFaultImpedance scZ2 = new ShortCircuitFaultImpedance(Complex.ZERO, new Complex(0.0001, 0.0002), new Complex(0.0003, 0.0004));
+        ShortCircuitFault sc2 = createLineToLineWithEarthConnectionFault("sc2", "B3", scZ2);
 
         ShortCircuitFaultImpedance scZ3 = new ShortCircuitFaultImpedance(new Complex(0.000007, 0.00005), new Complex(0.0001, 0.0002), new Complex(0.0003, 0.0004));
-        ShortCircuitFault sc3 = createBiphasedGroundFault("sc3", "B3", scZ3);
+        ShortCircuitFault sc3 = createLineToLineWithEarthConnectionFault("sc3", "B3", scZ3);
 
         List<ShortCircuitFault> faultList = List.of(sc1, sc2, sc3);
 
@@ -65,8 +66,8 @@ class ShortCircuitBiphasedGroundTest {
 
     }
 
-    private static ShortCircuitFault createBiphasedGroundFault(String id, String busId, ShortCircuitFaultImpedance impedance) {
-        return new ShortCircuitFault(busId, id, busId, impedance, ShortCircuitFault.ShortCircuitType.BIPHASED_GROUND);
+    private static ShortCircuitFault createLineToLineWithEarthConnectionFault(String id, String busId, ShortCircuitFaultImpedance impedance) {
+        return new ShortCircuitFault(new CalculationLocation(busId), id, busId, impedance, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
     }
 
     private static double getIk(ShortCircuitUnbalancedEngine scbEngine, ShortCircuitFault fault) {

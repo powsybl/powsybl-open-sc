@@ -16,8 +16,8 @@ import java.util.Map;
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
 // This class aims at organizing the information related to the feeders for a given equation system
-public class FeedersAtNetwork {
+public class FeedersAtLfNetwork {
 
-    public final Map<LfBus, FeedersAtBus> busToFeeders = new HashMap<>();
+    public final Map<LfBus, FeedersAtBus> lfBusToFeeders = new HashMap<>();
 
 }

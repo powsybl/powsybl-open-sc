@@ -14,7 +14,7 @@ public class TwoBusImpedanceLinearResolutionResult {
 
     private final Complex v2;
 
-    private final Complex z22; //additional impedance matrix terms to keep as they are needed for biphased common support faults
+    private final Complex z22; //additional impedance matrix terms to keep as they are needed for line-to-line common support faults
     private final Complex z21;
     private final Complex z12;
 
@@ -24,7 +24,7 @@ public class TwoBusImpedanceLinearResolutionResult {
 
     private Map<Integer, Complex> bus2ToZknf;
 
-    TwoBusImpedanceLinearResolutionResult(LfBus bus2, Complex v2, ImpedanceLinearResolution.ImpedanceUpperTriangle zT, ImpedanceLinearResolution.ImpedanceUpperTriangle zTAt20Hz, int numBus2Fault) {
+    TwoBusImpedanceLinearResolutionResult(LfBus bus2, Complex v2, ImpedanceUpperTriangle zT, ImpedanceUpperTriangle zTAt20Hz, int numBus2Fault) {
         this.bus2 = bus2;
 
         this.numBus2Fault = numBus2Fault;

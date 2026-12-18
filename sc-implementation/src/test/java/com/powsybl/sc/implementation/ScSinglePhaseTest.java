@@ -18,6 +18,7 @@ import com.powsybl.loadflow.LoadFlow;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.extensions.GeneratorFortescueTypeAdder;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.sc.util.ReferenceNetwork;
 import com.powsybl.shortcircuit.*;
 import org.apache.commons.math3.complex.Complex;
@@ -32,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-public class ShortCircuitMonophasedTest {
+public class ScSinglePhaseTest {
 
     private LoadFlowParameters loadFlowParameters;
     private ShortCircuitParameters scp;
@@ -46,11 +47,11 @@ public class ShortCircuitMonophasedTest {
     }
 
     @Test
-    void shortCircuitMono6NodesIec9094() {
+    void shortCircuitSinglePhase6NodesIec9094() {
 
         Network network = ReferenceNetwork.create6NodesIec9094();
 
-        List<ShortCircuitFault> faultList = List.of(createZeroImpedanceMonophasedFault("sc1", "B3"));
+        List<ShortCircuitFault> faultList = List.of(createZeroImpedanceSinglePhaseFault("sc1", "B3"));
         ShortCircuitNormIec shortCircuitNormIec = new ShortCircuitNormIec();
         ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, faultList, shortCircuitNormIec);
 
@@ -67,35 +68,38 @@ public class ShortCircuitMonophasedTest {
     }
 
     @Test
-    void shortCircuitMono8NodesIEC9094() {
+    void shortCircuitSinglePhase8NodesIEC9094() {
 
         Network network = ReferenceNetwork.create8NodesIEC9094();
 
-        ShortCircuitFault sc1 = createZeroImpedanceMonophasedFault("sc1", "B2");
-        ShortCircuitFault sc2 = createZeroImpedanceMonophasedFault("sc2", "B3");
-        ShortCircuitFault sc3 = createZeroImpedanceMonophasedFault("sc3", "B4");
-        ShortCircuitFault sc4 = createZeroImpedanceMonophasedFault("sc4", "B5");
+        ShortCircuitFault sc1 = createZeroImpedanceSinglePhaseFault("sc1", "B2");
+        ShortCircuitFault sc2 = createZeroImpedanceSinglePhaseFault("sc2", "B3");
+        ShortCircuitFault sc3 = createZeroImpedanceSinglePhaseFault("sc3", "B4");
+        ShortCircuitFault sc4 = createZeroImpedanceSinglePhaseFault("sc4", "B5");
 
         // additional faults
         ShortCircuitFaultImpedance scz = new ShortCircuitFaultImpedance(Complex.ZERO);
-        ShortCircuitFault sc5 = new ShortCircuitFault("B2", "sc5", "B2", scz, ShortCircuitFault.ShortCircuitType.BIPHASED);
-        ShortCircuitFault sc6 = new ShortCircuitFault("B3", "sc6", "B3", scz, ShortCircuitFault.ShortCircuitType.BIPHASED_GROUND);
+        ShortCircuitFault sc5 = new ShortCircuitFault(new CalculationLocation("B2"), "sc5", "B2", scz, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
+        ShortCircuitFault sc6 = new ShortCircuitFault(new CalculationLocation("B3"), "sc6", "B3", scz, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
 
         // additional faults with fault impedance
         Complex zFault2 = new Complex(0.0004, 0.0001);
         ShortCircuitFaultImpedance scz2 = new ShortCircuitFaultImpedance(zFault2, zFault2.multiply(3.), zFault2.multiply(4.));
-        ShortCircuitFault sc7 = new ShortCircuitFault("B2", "sc5z", "B2", scz2, ShortCircuitFault.ShortCircuitType.BIPHASED);
-        ShortCircuitFault sc8 = new ShortCircuitFault("B3", "sc6z", "B3", scz2, ShortCircuitFault.ShortCircuitType.BIPHASED_GROUND);
-
-        List<ShortCircuitFault> faultList = List.of(sc1, sc2, sc3, sc4, sc5, sc6, sc7, sc8);
+        ShortCircuitFault sc7 = new ShortCircuitFault(new CalculationLocation("B2"), "sc5z", "B2", scz2, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE);
+        ShortCircuitFault sc8 = new ShortCircuitFault(new CalculationLocation("B3"), "sc6z", "B3", scz2, ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION);
 
         ShortCircuitNormIec shortCircuitNormIec = new ShortCircuitNormIec();
-        ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, faultList, shortCircuitNormIec);
-
+        ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, List.of(sc1, sc2, sc3, sc4, sc6, sc8), shortCircuitNormIec);
         scbEngine.run();
+        // LINE_TO_LINE faults do not use the homopolar network, they are computed by the balanced engine
+        ShortCircuitBalancedEngine lineToLineEngine = new ShortCircuitBalancedEngine(network, scp, List.of(sc5, sc7), shortCircuitNormIec);
+        lineToLineEngine.run();
+
         Map<String, Double> values = new HashMap<>();
-        for (Map.Entry<ShortCircuitFault, ShortCircuitResult> res : scbEngine.resultsPerFault.entrySet()) {
-            values.put(res.getKey().getFaultId(), res.getValue().getIk().abs());
+        for (AbstractShortCircuitEngine engine : List.of(scbEngine, lineToLineEngine)) {
+            for (Map.Entry<ShortCircuitFault, ShortCircuitResult> res : engine.getResultsPerFault().entrySet()) {
+                values.put(res.getKey().getFaultId(), res.getValue().getIk().abs());
+            }
         }
 
         //I"k = sqrt(3) * cmax * Un /(Zeq)
@@ -104,9 +108,9 @@ public class ShortCircuitMonophasedTest {
         assertEquals(9.049787523396647, values.get("sc3"), 0.00001); // bus 4 : expected doc value : 9.0498 kA
         assertEquals(17.0452, values.get("sc4"), 0.00001); // bus 5 : expected doc value : 17.0452 kA
 
-        // test to check that non monophased faults does not have an impact on monophased results
-        assertEquals(27.524923816893264, values.get("sc5"), 0.00001); // biphased not in ref doc
-        assertEquals(7.078052952491013, values.get("sc6"), 0.00001); // biphased not in ref doc
+        // test to check that non-single-phase faults does not have an impact on single-phase results
+        assertEquals(27.524923816893264, values.get("sc5"), 0.00001); // LINE_TO_LINE not in ref doc
+        assertEquals(7.078052952491013, values.get("sc6"), 0.00001); // LINE_TO_LINE not in ref doc
 
         assertEquals(27.215335984438305, values.get("sc5z"), 0.00001);
         assertEquals(7.076191397298427, values.get("sc6z"), 0.00001);
@@ -114,7 +118,7 @@ public class ShortCircuitMonophasedTest {
     }
 
     @Test
-    void shortCircuitProviderIecTestNetworkMono() {
+    void shortCircuitProviderIecTestNetworkSinglePhase() {
 
         Network network = ReferenceNetwork.create8NodesIEC9094();
 
@@ -157,7 +161,7 @@ public class ShortCircuitMonophasedTest {
         network.getGenerator("GB").newExtension(GeneratorFortescueTypeAdder.class)
                 .add();
 
-        ShortCircuitFault sc1 = new ShortCircuitFault("BP", "sc1", "BP", new ShortCircuitFaultImpedance(new Complex(0.)), ShortCircuitFault.ShortCircuitType.MONOPHASED);
+        ShortCircuitFault sc1 = new ShortCircuitFault(new CalculationLocation("BP"), "sc1", "BP", new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.SINGLE_PHASE);
         List<ShortCircuitFault> faultList = List.of(sc1);
 
         scp.setInitialVoltageProfileMode(InitialVoltageProfileMode.PREVIOUS_VALUE);
@@ -172,15 +176,15 @@ public class ShortCircuitMonophasedTest {
 
     }
 
-    private static ShortCircuitFault createZeroImpedanceMonophasedFault(String id, String busId) {
-        return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.MONOPHASED);
+    private static ShortCircuitFault createZeroImpedanceSinglePhaseFault(String id, String busId) {
+        return new ShortCircuitFault(new CalculationLocation(busId), id, busId, new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.SINGLE_PHASE);
     }
 
     public static Network createGiard(NetworkFactory networkFactory) {
 
         //   M1           P             M2            machine M1: isolated neutral with X'd1, Xmi1, Xmo1
         //  (~)-|---Xd1---|---Xd2---|--(~)            machine M2: grounded neutral through Xn, with X'd2, Xmi2, Xmo2
-        //          Xi1       Xi2       |             In P, there is a direct monophased fault to the ground (phase 1)
+        //          Xi1       Xi2       |             In P, there is a direct single-phase fault to the ground (phase 1)
         //          Xo1       Xo2       Xn
         //                              |
         //                            /////

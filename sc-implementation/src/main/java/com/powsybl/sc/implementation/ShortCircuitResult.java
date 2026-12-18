@@ -60,8 +60,8 @@ public class ShortCircuitResult {
 
     // eqSysFeedersDirect contains the equivalent admittance of feeders's injectors,
     // they are built when the AdmittanceEquationSystem is built and put in input of the sc result
-    private FeedersAtNetwork eqSysFeedersDirect;
-    private FeedersAtNetwork eqSysFeedersHomopolar;
+    private FeedersAtLfNetwork eqSysFeedersDirect;
+    private FeedersAtLfNetwork eqSysFeedersHomopolar;
 
     private Map<LfBus, FeedersAtBusResult> feedersResultDirect; // For each feeder in eqSysFeedersDirect, this map contains the results
     private Map<LfBus, FeedersAtBusResult> feedersResultsHomopolar;
@@ -71,7 +71,7 @@ public class ShortCircuitResult {
 
     public ShortCircuitResult(ShortCircuitFault shortCircuitFault, LfBus lfBus,
                               Complex id, Complex zth, Complex eth, Complex dv,
-                              FeedersAtNetwork eqSysFeeders, ShortCircuitNorm norm, Complex zth20hz) {
+                              FeedersAtLfNetwork eqSysFeeders, ShortCircuitNorm norm, Complex zth20hz) {
         // Called for a balanced short circuit calculation
         this.lfBus = lfBus;
         this.eqSysFeedersDirect = eqSysFeeders;
@@ -79,10 +79,10 @@ public class ShortCircuitResult {
         this.norm = norm;
 
         this.zd = zth;
-        this.zi = new Complex(0., 0.);
-        this.zh = new Complex(0., 0.);
+        this.zi = Complex.ZERO;
+        this.zh = Complex.ZERO;
         this.zd20hz = zth20hz;
-        this.zh20hz = new Complex(0., 0.);
+        this.zh20hz = Complex.ZERO;
 
         this.eth = eth;
 
@@ -98,7 +98,7 @@ public class ShortCircuitResult {
                               Complex id, Complex io, Complex ii,
                               Complex zd, Complex zo, Complex zi,
                               Complex vdInit, Complex dv, Complex dvo, Complex dvi,
-                              FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm, Complex zth20hz, Complex zoth20hz) {
+                              FeedersAtLfNetwork eqSysFeedersDirect, FeedersAtLfNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm, Complex zth20hz, Complex zoth20hz) {
         // Called for an unbalanced short circuit calculation with no common support
         this.lfBus = lfBus;
         this.eqSysFeedersDirect = eqSysFeedersDirect;
@@ -130,7 +130,7 @@ public class ShortCircuitResult {
                               Complex id, Complex io, Complex ii,
                               Complex zd, Complex zo, Complex zi,
                               Complex vdInit, Complex dvd, Complex dvo, Complex dvi,
-                              FeedersAtNetwork eqSysFeedersDirect, FeedersAtNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm,
+                              FeedersAtLfNetwork eqSysFeedersDirect, FeedersAtLfNetwork eqSysFeedersHomopolar, ShortCircuitNorm norm,
                               Complex i2d, Complex i2o, Complex i2i,
                               Complex v2dinit, Complex dv2d, Complex dv2o, Complex dv2i,
                               LfBus lfBus2, Complex zth20hz, Complex zoth20hz) {
@@ -235,35 +235,36 @@ public class ShortCircuitResult {
                 resultDirectBus1Feeders.addItofeedersSum(di1);
                 resultDirectBus2Feeders.addItofeedersSum(di2);
 
-                if (shortCircuitFault.getType() == TRIPHASED_GROUND) {
+                PiModel piModel = branch.getPiModel();
+                Complex zBranch;
+                if (parameters.isWithNeutralPosition()
+                        && piModel instanceof PiModelArray piModelArray) {
+                    zBranch = new Complex(piModelArray.getModel(0).getR(), piModelArray.getModel(0).getX());
+                } else {
+                    zBranch = new Complex(branch.getPiModel().getR(), branch.getPiModel().getX());
+                }
+                resultDirectBus1Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.ONE), di1));
+                resultDirectBus2Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.TWO), di2));
+
+                if (shortCircuitFault.getType() == THREE_PHASE) {
                     branchDi1.put(branch, new FortescueValue(di1.abs(), di1.getArgument()));
                     branchDi2.put(branch, new FortescueValue(di2.abs(), di2.getArgument()));
-
-                    PiModel piModel = branch.getPiModel();
-                    Complex zBranch;
-                    if (parameters.isWithNeutralPosition()
-                            && piModel instanceof PiModelArray piModelArray) {
-                        zBranch = new Complex(piModelArray.getModel(0).getR(), piModelArray.getModel(0).getX());
-                    } else {
-                        zBranch = new Complex(branch.getPiModel().getR(), branch.getPiModel().getX());
-                    }
-
-                    resultDirectBus1Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.ONE), di1));
-                    resultDirectBus2Feeders.getBusFeedersResult().add(new FeederResult(new BranchFeeder(zBranch, branch, ThreeSides.TWO), di2));
                     continue;
                 }
 
                 // Homopolar
-                ComplexMatrix dio = getDiFromDv(branch, dv1Fort, dv2Fort, FortescueType.HOMOPOLAR, parameters, openScParameters);
-                Complex dio1 = dio.get(0, 0);
-                Complex dio2 = dio.get(1, 0);
+                Complex dio1 = Complex.ZERO;
+                Complex dio2 = Complex.ZERO;
+                if (hasHomopolarFeeders()) {
+                    ComplexMatrix dio = getDiFromDv(branch, dv1Fort, dv2Fort, FortescueType.HOMOPOLAR, parameters, openScParameters);
+                    dio1 = dio.get(0, 0);
+                    dio2 = dio.get(1, 0);
 
-                FeedersAtBusResult resultHomopolarBus1Feeders = feedersResultsHomopolar.get(bus1); // TODO : homopolar
-                FeedersAtBusResult resultHomopolarBus2Feeders = feedersResultsHomopolar.get(bus2); // TODO : homopolar
-                // Feeders : compute the sum of currents from branches at each bus
-                // dI coming from branch to the bus are added to the actual sum of current at bus
-                resultHomopolarBus1Feeders.addItofeedersSum(dio1);
-                resultHomopolarBus2Feeders.addItofeedersSum(dio2);
+                    // Feeders : compute the sum of currents from branches at each bus
+                    // dI coming from branch to the bus are added to the actual sum of current at bus
+                    feedersResultsHomopolar.get(bus1).addItofeedersSum(dio1);
+                    feedersResultsHomopolar.get(bus2).addItofeedersSum(dio2);
+                }
 
                 // Inverse
                 ComplexMatrix dii = getDiFromDv(branch, dv1Fort, dv2Fort, FortescueType.INVERSE, parameters, openScParameters);
@@ -295,21 +296,22 @@ public class ShortCircuitResult {
         feedersResultsInverse = new HashMap<>();
         for (LfBus bus : lfNetwork.getBuses()) {
             // Init of feeder results
-            FeedersAtBus busFeedersDirect = eqSysFeedersDirect.busToFeeders.get(bus);
+            FeedersAtBus busFeedersDirect = eqSysFeedersDirect.lfBusToFeeders.get(bus);
             FeedersAtBusResult feedersAtBusResultDirect = new FeedersAtBusResult(busFeedersDirect);
             feedersResultDirect.put(bus, feedersAtBusResultDirect);
 
-            if (shortCircuitFault.getType() == TRIPHASED_GROUND) {
+            if (shortCircuitFault.getType() == THREE_PHASE) {
                 continue;
             }
 
             // Homopolar
-            FeedersAtBus busFeedersHomopolar = eqSysFeedersHomopolar.busToFeeders.get(bus);
-            FeedersAtBusResult feedersAtBusResultHomopolar = new FeedersAtBusResult(busFeedersHomopolar);
-            feedersResultsHomopolar.put(bus, feedersAtBusResultHomopolar);
+            if (hasHomopolarFeeders()) {
+                FeedersAtBus busFeedersHomopolar = eqSysFeedersHomopolar.lfBusToFeeders.get(bus);
+                feedersResultsHomopolar.put(bus, new FeedersAtBusResult(busFeedersHomopolar));
+            }
 
             // Inverse
-            FeedersAtBus busFeedersInverse = eqSysFeedersDirect.busToFeeders.get(bus); // for now we use direct feeder impedance to compute inverse current
+            FeedersAtBus busFeedersInverse = eqSysFeedersDirect.lfBusToFeeders.get(bus); // for now we use direct feeder impedance to compute inverse current
             FeedersAtBusResult feedersAtBusResultInverse = new FeedersAtBusResult(busFeedersInverse);
             feedersResultsInverse.put(bus, feedersAtBusResultInverse);
         }
@@ -324,16 +326,21 @@ public class ShortCircuitResult {
             FeedersAtBusResult busFeedersDirect = feedersResultDirect.get(bus);
             busFeedersDirect.updateContributions();
 
-            if (shortCircuitFault.getType() == TRIPHASED_GROUND) {
+            if (shortCircuitFault.getType() == THREE_PHASE) {
                 continue;
             }
 
-            FeedersAtBusResult busFeedersHomopolar = feedersResultsHomopolar.get(bus);
-            busFeedersHomopolar.updateContributions();
+            if (hasHomopolarFeeders()) {
+                feedersResultsHomopolar.get(bus).updateContributions();
+            }
 
             FeedersAtBusResult busFeedersInverse = feedersResultsInverse.get(bus);
             busFeedersInverse.updateContributions();
         }
+    }
+
+    private boolean hasHomopolarFeeders() {
+        return eqSysFeedersHomopolar != null;
     }
 
     public Complex getId() {
@@ -414,8 +421,8 @@ public class ShortCircuitResult {
     }
 
     public double getPeakCoefb() {
-        double r = zd.getReal();
-        double x = zd.getImaginary();
+        double r = getZd().getReal();
+        double x = getZd().getImaginary();
         if (x == 0.) {
             throw new IllegalArgumentException("Peak current could not be computed because Xth is zero = ");
         }
@@ -462,10 +469,10 @@ public class ShortCircuitResult {
     public Complex getIk() {
         ShortCircuitFault.ShortCircuitType faultType = shortCircuitFault.getType();
         return switch (faultType) {
-            case MONOPHASED -> getIk1pp();
-            case TRIPHASED_GROUND -> getIkpp();
-            case BIPHASED -> getIk2pp();
-            case BIPHASED_GROUND -> getIke2epp();
+            case SINGLE_PHASE -> getIk1pp();
+            case THREE_PHASE -> getIkpp();
+            case LINE_TO_LINE -> getIk2pp();
+            case LINE_TO_LINE_WITH_EARTH_CONNECTION -> getIke2epp();
             default -> throw new UnsupportedOperationException("Ik not available for fault type " + faultType);
         };
     }
@@ -487,7 +494,7 @@ public class ShortCircuitResult {
     }
 
     public Complex getIk2pp() {
-        // for a biphased fault (no ground), by definition Ik2" = c * Un / abs(Zd + Zi + Zf)
+        // for a LINE_TO_LINE fault (no ground), by definition Ik2" = c * Un / abs(Zd + Zi + Zf)
         // given that Ib = j * sqrt(3) * tM * [Vinit] / (Zdf + Zif +Zf)  and that Id = Ib * j / sqrt(3) we have Ik2" = c * Id
         double c = norm.getCmaxVoltageFactor(lfBus.getNominalV());
         Complex id = ComplexUtils.polar2Complex(iFortescue.getPositiveMagnitude(), iFortescue.getPositiveAngle());
@@ -495,7 +502,7 @@ public class ShortCircuitResult {
     }
 
     public Complex getIk2el2pp() {
-        // for a biphased ground fault , by definition Ik2EL2" = c * Ib / sqrt(3)
+        // for a LINE_TO_LINE ground fault , by definition Ik2EL2" = c * Ib / sqrt(3)
         // given that Ib = Io + a².Id + a.Ii
         Complex a = new Complex(-0.5, FastMath.sqrt(3.) / 2);
         double c = norm.getCmaxVoltageFactor(lfBus.getNominalV());
@@ -507,7 +514,7 @@ public class ShortCircuitResult {
     }
 
     public Complex getIk2el3pp() {
-        // for a biphased ground fault , by definition Ik2EL3" = c * Ic / sqrt(3)
+        // for a LINE_TO_LINE ground fault , by definition Ik2EL3" = c * Ic / sqrt(3)
         // given that Ic = Io + a.Id + a².Ii
         Complex a = new Complex(-0.5, FastMath.sqrt(3.) / 2);
         double c = norm.getCmaxVoltageFactor(lfBus.getNominalV());

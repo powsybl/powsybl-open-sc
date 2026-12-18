@@ -7,6 +7,7 @@
  */
 package com.powsybl.sc.implementation;
 
+import com.powsybl.sc.util.TwoBusImpedanceLinearResolutionResult;
 import org.apache.commons.math3.complex.Complex;
 
 import static com.powsybl.sc.extensions.FortescueConstants.FORTESCUE_A;
@@ -15,14 +16,14 @@ import static com.powsybl.sc.extensions.FortescueConstants.FORTESCUE_A2;
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-public class BiphasedC1B2Calculator extends BiphasedCommonSupportShortCircuitCalculator {
+public class CommonSupportC1B2Calculator extends LineToLineCommonSupportCalculator {
 
-    public BiphasedC1B2Calculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault,
-                                  Complex initV,
-                                  Complex v2dInit,
-                                  Complex zo12, Complex zo22, Complex zo21,
-                                  Complex zd12, Complex zd22, Complex zd21) {
-        super(zdf, zof, zFault, initV, v2dInit, zo12, zo22, zo21, zd12, zd22, zd21);
+    public CommonSupportC1B2Calculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault,
+                                       Complex initV,
+                                       Complex v2dInit,
+                                       TwoBusImpedanceLinearResolutionResult homoResult,
+                                       TwoBusImpedanceLinearResolutionResult directResult) {
+        super(zdf, zof, zFault, initV, v2dInit, homoResult, directResult);
 
         //Description of the fault (short circuit between c1 and a2) :
         // a1 ---------------x------------------  by definition : Ia1 = Ib1 = Ia2 = Ic2 = 0
@@ -97,18 +98,18 @@ public class BiphasedC1B2Calculator extends BiphasedCommonSupportShortCircuitCal
 
     @Override
     public void computeZt() {
-        // Zt = Zf + 1/3*(Zd_11 - a*Zd_12 + Zd_22 -a²*Zd_21 + Zo_11 - Zo_21 + Zo_22 - Zo_12 + Zi_22 - a²*Zi_12 + Zi_11 - a*Zi_21) // Fixme: same formula as the other ...
-        Complex ztmp = zdf.subtract(zd12.multiply(FORTESCUE_A))
+        // Zt = Zf + 1/3*(Zd_11 - a²*Zd_12 + Zd_22 - a*Zd_21 + Zo_11 - Zo_21 + Zo_22 - Zo_12 + Zi_22 - a*Zi_12 + Zi_11 - a²*Zi_21)
+        Complex ztmp = zdf.subtract(zd12.multiply(FORTESCUE_A2))
                 .add(zd22)
-                .subtract(zd21.multiply(FORTESCUE_A2))
+                .subtract(zd21.multiply(FORTESCUE_A))
                 .add(zof)
                 .subtract(zo21)
                 .add(zo22)
                 .subtract(zo12)
                 .add(zi22)
-                .subtract(zi12.multiply(FORTESCUE_A2))
+                .subtract(zi12.multiply(FORTESCUE_A))
                 .add(zif)
-                .subtract(zi21.multiply(FORTESCUE_A));
+                .subtract(zi21.multiply(FORTESCUE_A2));
 
         zt = zfault.zg().add(ztmp.divide(3.));
     }

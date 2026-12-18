@@ -13,6 +13,7 @@ import com.powsybl.loadflow.LoadFlow;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.cgmes.CgmesShortCircuitImportPostProcessor;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.shortcircuit.InitialVoltageProfileMode;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import com.powsybl.shortcircuit.StudyType;
@@ -29,8 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class ShortCircuitFromCgmesTest {
 
-    private static final Complex FAULT_IMPEDANCE_TRIPHASED = new Complex(0.0002, 0.0005);
-    private static final Complex FAULT_IMPEDANCE_MONOPHASED = new Complex(0.0001, 0.0003);
+    private static final Complex FAULT_IMPEDANCE_THREE_PHASE = new Complex(0.0002, 0.0005);
+    private static final Complex FAULT_IMPEDANCE_SINGLE_PHASE = new Complex(0.0001, 0.0003);
 
     private Map<String, String> busNameToId;
 
@@ -91,7 +92,7 @@ class ShortCircuitFromCgmesTest {
 
         ShortCircuitBalancedEngine scbEngine = new ShortCircuitBalancedEngine(network, scp, buildTriphasedFaultList(), shortCircuitNormIec);
 
-        Map<String, Double> values = getrunResultBalanced(scbEngine);
+        Map<String, Double> values = getRunResultBalanced(scbEngine);
 
         // I"k = 1/sqrt(3) * cmax * Un /(Zeq)
         assertEquals(40.64478476116188, values.get("sc1"), 0.001); // bus 1 : expected in IEC doc = 40.6447 kA and in CGMES doc = 40.6375 kA
@@ -109,7 +110,7 @@ class ShortCircuitFromCgmesTest {
     }
 
     @Test
-    void monophasedTest() {
+    void singlePhaseTest() {
         Network network = getCgmesNetwork();
 
         ShortCircuitNormIec shortCircuitNormIec = new ShortCircuitNormIec();
@@ -125,7 +126,7 @@ class ShortCircuitFromCgmesTest {
         //  keeping the values provided in input, short circuit at bus2 varies from 15.9722 kA ( = the reference) to 15.981 kA
         //  if we want to keep the reference result, we need to modify the ratio of ro_b/r_b and ro_c/r_c equal to : double coeffRoT4 = 0.107281 / (rT4b + rT4c) 120. /120. ;
 
-        ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, buildMonophasedFaultList(), shortCircuitNormIec);
+        ShortCircuitUnbalancedEngine scbEngine = new ShortCircuitUnbalancedEngine(network, scp, buildSinglePhaseFaultList(), shortCircuitNormIec);
 
         Map<String, Double> values = getRunResultUnbalanced(scbEngine);
 
@@ -156,7 +157,7 @@ class ShortCircuitFromCgmesTest {
 
         ShortCircuitBalancedEngine scbEngine = new ShortCircuitBalancedEngine(network, scp, buildTriphasedFaultList(), shortCircuitNormIec);
 
-        Map<String, Double> values = getrunResultBalanced(scbEngine);
+        Map<String, Double> values = getRunResultBalanced(scbEngine);
 
         // I"k = 1/sqrt(3) * cmax * Un /(Zeq)
         assertEquals(40.723429420095876, values.get("sc1"), 0.001); // bus 1 : expected in IEC doc = 40.6447 kA and in CGMES doc = 40.6375 kA
@@ -176,27 +177,27 @@ class ShortCircuitFromCgmesTest {
     public List<ShortCircuitFault> buildTriphasedFaultList() {
         List<ShortCircuitFault> faultList = new ArrayList<>();
         for (int i = 1; i <= 8; i++) {
-            faultList.add(createFault("sc" + i, "Bus" + i, Complex.ZERO, ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND));
+            faultList.add(createFault("sc" + i, "Bus" + i, Complex.ZERO, ShortCircuitFault.ShortCircuitType.THREE_PHASE));
         }
-        faultList.add(createFault("sc7z", "Bus7", FAULT_IMPEDANCE_TRIPHASED, ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND));
-        faultList.add(createFault("sc8z", "Bus8", FAULT_IMPEDANCE_TRIPHASED, ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND));
+        faultList.add(createFault("sc7z", "Bus7", FAULT_IMPEDANCE_THREE_PHASE, ShortCircuitFault.ShortCircuitType.THREE_PHASE));
+        faultList.add(createFault("sc8z", "Bus8", FAULT_IMPEDANCE_THREE_PHASE, ShortCircuitFault.ShortCircuitType.THREE_PHASE));
         return faultList;
     }
 
-    public List<ShortCircuitFault> buildMonophasedFaultList() {
+    public List<ShortCircuitFault> buildSinglePhaseFaultList() {
         List<ShortCircuitFault> faultList = new ArrayList<>();
         for (int i = 1; i <= 4; i++) {
-            faultList.add(createFault("sc" + i, "Bus" + (i + 1), Complex.ZERO, ShortCircuitFault.ShortCircuitType.MONOPHASED));
+            faultList.add(createFault("sc" + i, "Bus" + (i + 1), Complex.ZERO, ShortCircuitFault.ShortCircuitType.SINGLE_PHASE));
         }
         for (int i = 1; i <= 4; i++) {
-            faultList.add(createFault("sc" + i + "z", "Bus" + (i + 1), FAULT_IMPEDANCE_MONOPHASED, ShortCircuitFault.ShortCircuitType.MONOPHASED));
+            faultList.add(createFault("sc" + i + "z", "Bus" + (i + 1), FAULT_IMPEDANCE_SINGLE_PHASE, ShortCircuitFault.ShortCircuitType.SINGLE_PHASE));
         }
         return faultList;
     }
 
     private ShortCircuitFault createFault(String id, String busName, Complex impedance, ShortCircuitFault.ShortCircuitType type) {
         String busId = Objects.requireNonNull(busNameToId.get(busName), () -> "Unknown bus name: " + busName);
-        return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(impedance), type);
+        return new ShortCircuitFault(new CalculationLocation(busId), id, busId, new ShortCircuitFaultImpedance(impedance), type);
     }
 
     public Map<String, Double> getRunResultUnbalanced(ShortCircuitUnbalancedEngine scbEngine) {
@@ -210,7 +211,7 @@ class ShortCircuitFromCgmesTest {
         return values;
     }
 
-    public Map<String, Double> getrunResultBalanced(ShortCircuitBalancedEngine scbEngine) {
+    public Map<String, Double> getRunResultBalanced(ShortCircuitBalancedEngine scbEngine) {
 
         scbEngine.run();
         Map<String, Double> results = new HashMap<>();

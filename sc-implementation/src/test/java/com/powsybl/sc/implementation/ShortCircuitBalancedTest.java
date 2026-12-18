@@ -15,6 +15,7 @@ import com.powsybl.loadflow.LoadFlow;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.extensions.OpenShortCircuitParameters;
 import com.powsybl.sc.extensions.ShortCircuitAnalysisType;
+import com.powsybl.sc.util.CalculationLocation;
 import com.powsybl.sc.util.ReferenceNetwork;
 import com.powsybl.sc.util.extensions.ThreeWindingsTransformerNorm;
 import com.powsybl.shortcircuit.*;
@@ -70,7 +71,7 @@ public class ShortCircuitBalancedTest {
         LoadFlow.run(nt2, loadFlowParameters);
 
         List<ShortCircuitFault> tmpV = new ArrayList<>();
-        ShortCircuitFault sc2 = new ShortCircuitFault("B2", "sc2", "B2", new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND);
+        ShortCircuitFault sc2 = new ShortCircuitFault(new CalculationLocation("B2"), "sc2", "B2", new ShortCircuitFaultImpedance(Complex.ZERO), ShortCircuitFault.ShortCircuitType.THREE_PHASE);
         tmpV.add(sc2);
 
         scp.setInitialVoltageProfileMode(InitialVoltageProfileMode.PREVIOUS_VALUE);
@@ -166,12 +167,11 @@ public class ShortCircuitBalancedTest {
         List<Fault> faults = List.of(bf1, bf2);
 
         ShortCircuitAnalysisResult scar = provider.run(nt2, faults, scp, cm, Collections.emptyList()).join();
+        List<FaultResult> frs = scar.getFaultResults();
 
-        MagnitudeFaultResult m0 = (MagnitudeFaultResult) scar.getFaultResult("F1");
-        MagnitudeFaultResult m1 = (MagnitudeFaultResult) scar.getFaultResult("F2");
-
-        assertEquals(2916.471923828125, m0.getCurrent(), DELTA_I_A);
-        assertEquals(2756.23681640625, m1.getCurrent(), DELTA_I_A);
+        assertMagnitudeCurrents(frs, new double[]{2916.471923828125, 2756.23681640625});
+        assertBusVoltages(frs, new double[]{0.25409779, 0.0848021209}, 1);
+        assertFeederCurrents(frs, new double[]{2858.16968, 2697.89844}, "G1"); // TODO: fix opensc
     }
 
     @Test
@@ -226,6 +226,8 @@ public class ShortCircuitBalancedTest {
                 new double[]{3547.165283203125, 3747.61083984375, 3592.37939453125, 3411.642578125}
         );
         assertFeederCurrents(frs, new double[]{2700.28195, 2886.75122, 2725.79395, 2586.51782}, "G2");
+        assertFeederCurrents(frs, new double[]{173.205109, 171.172287, 168.313507, 162.471405}, "SHUNT_1");
+        assertFeederCurrents(frs, new double[]{556.746521, 571.552307, 580.229797, 542.883301}, "LOAD_3");
         assertBusVoltages(frs, new double[]{6.46059465, 0.0, 5.57589579, 10.400857}, 1);
     }
 
@@ -270,6 +272,8 @@ public class ShortCircuitBalancedTest {
                 new double[]{3523.270263671875, 3767.30078125, 3557.220458984375, 3374.391845703125}
         );
         assertFeederCurrents(frs, new double[]{3547.77686, 3767.2981, 3564.29761, 3424.16235}, "G2");
+        assertFeederCurrents(frs, new double[]{0.0, 0.0, 5.41030645, 11.3324947}, "SHUNT_1");
+        assertFeederCurrents(frs, new double[]{22.1418457, 0.0, 0.0, 38.6293488}, "LOAD_3");
         assertBusVoltages(frs, new double[]{7.60443974, 0.0, 7.03214169, 11.8865681}, 1);
     }
 
@@ -286,6 +290,8 @@ public class ShortCircuitBalancedTest {
                 new double[]{3516.67236328125, 3792.351318359375, 3649.132568359375, 2368.190673828125}
         );
         assertFeederCurrents(frs, new double[]{3592.53687, 3791.98267, 3601.34424, 3570.32666}, "G2");
+        assertFeederCurrents(frs, new double[]{0.0, 0.00993929151, 3.55666661, 3.44401217}, "SHUNT_1");
+        assertFeederCurrents(frs, new double[]{14.1394701, 0.0330433808, 0.0, 13.0272112}, "LOAD_3");
         assertBusVoltages(frs, new double[]{6.90904474, 0.0, 6.60392666, 7.67868948}, 1);
     }
 
@@ -352,6 +358,7 @@ public class ShortCircuitBalancedTest {
 
         assertMagnitudeCurrents(frs, new double[]{2945.155029296875, 1879.8883056640625});
         assertFeederCurrents(frs, new double[]{2945.07812, 2819.75586}, "G1");
+        assertFeederCurrents(frs, new double[]{0.0, 0.0}, "LOAD_2");
         assertBusVoltages(frs, new double[]{0.0, 4.34129143}, 0);
         assertBusVoltages(frs, new double[]{0.000213178486, 0.0}, 1);
 
@@ -405,14 +412,14 @@ public class ShortCircuitBalancedTest {
     void shortCircuit8NodesIEC9094() {
         Network network = ReferenceNetwork.create8NodesIEC9094();
 
-        ShortCircuitFault sc1 = createZeroImpedanceTriphasedGroundFault("sc1", "B1");
-        ShortCircuitFault sc2 = createZeroImpedanceTriphasedGroundFault("sc2", "B2");
-        ShortCircuitFault sc3 = createZeroImpedanceTriphasedGroundFault("sc3", "B3");
-        ShortCircuitFault sc4 = createZeroImpedanceTriphasedGroundFault("sc4", "B4");
-        ShortCircuitFault sc5 = createZeroImpedanceTriphasedGroundFault("sc5", "B5");
-        ShortCircuitFault sc6 = createZeroImpedanceTriphasedGroundFault("sc6", "B6");
-        ShortCircuitFault sc7 = createZeroImpedanceTriphasedGroundFault("sc7", "B7");
-        ShortCircuitFault sc8 = createZeroImpedanceTriphasedGroundFault("sc8", "B8");
+        ShortCircuitFault sc1 = createZeroImpedanceThreePhaseFault("sc1", "B1");
+        ShortCircuitFault sc2 = createZeroImpedanceThreePhaseFault("sc2", "B2");
+        ShortCircuitFault sc3 = createZeroImpedanceThreePhaseFault("sc3", "B3");
+        ShortCircuitFault sc4 = createZeroImpedanceThreePhaseFault("sc4", "B4");
+        ShortCircuitFault sc5 = createZeroImpedanceThreePhaseFault("sc5", "B5");
+        ShortCircuitFault sc6 = createZeroImpedanceThreePhaseFault("sc6", "B6");
+        ShortCircuitFault sc7 = createZeroImpedanceThreePhaseFault("sc7", "B7");
+        ShortCircuitFault sc8 = createZeroImpedanceThreePhaseFault("sc8", "B8");
 
         List<ShortCircuitFault> faultList = List.of(sc1, sc2, sc3, sc4, sc5, sc6, sc7, sc8);
 
@@ -507,9 +514,9 @@ public class ShortCircuitBalancedTest {
     void shortCircuit6NodesIEC9094subtransient() {
         Network network = ReferenceNetwork.create6NodesIec9094();
 
-        ShortCircuitFault sc1 = createZeroImpedanceTriphasedGroundFault("F1", "B3");
-        ShortCircuitFault sc2 = createZeroImpedanceTriphasedGroundFault("F2", "B4");
-        ShortCircuitFault sc3 = createZeroImpedanceTriphasedGroundFault("F3", "B6");
+        ShortCircuitFault sc1 = createZeroImpedanceThreePhaseFault("F1", "B3");
+        ShortCircuitFault sc2 = createZeroImpedanceThreePhaseFault("F2", "B4");
+        ShortCircuitFault sc3 = createZeroImpedanceThreePhaseFault("F3", "B6");
         List<ShortCircuitFault> faultList = List.of(sc1, sc2, sc3);
 
         ShortCircuitBalancedEngine scbEngine = new ShortCircuitBalancedEngine(network, scp, faultList, new ShortCircuitNormIec());
@@ -538,8 +545,8 @@ public class ShortCircuitBalancedTest {
     void shortCircuitSubTransientReference() {
         Network network = ReferenceNetwork.createShortCircuitReference();
 
-        ShortCircuitFault sc1 = createZeroImpedanceTriphasedGroundFault("sc1", "B7");
-        ShortCircuitFault sc2 = createTriphasedGroundFault("sc2", "B7", new Complex(0.0001, 0.0002));
+        ShortCircuitFault sc1 = createZeroImpedanceThreePhaseFault("sc1", "B7");
+        ShortCircuitFault sc2 = createThreePhaseFault("sc2", "B7", new Complex(0.0001, 0.0002));
 
         List<ShortCircuitFault> faultList = List.of(sc1, sc2);
 
@@ -638,6 +645,8 @@ public class ShortCircuitBalancedTest {
                 new double[]{3222.086181640625, 3486.87646484375, 3462.0830078125, 2701.750732421875}
         );
         assertFeederCurrents(frs, new double[]{2407.81299, 2598.07642, 2500.03687, 2972.69214}, "G2");
+        assertFeederCurrents(frs, new double[]{155.884583, 156.341187, 157.943634, 190.169724}, "SHUNT_1");
+        assertFeederCurrents(frs, new double[]{607.933777, 624.814636, 644.699768, 758.434265}, "LOAD_3");
         assertBusVoltages(frs, new double[]{6.59124184, 0.0, 3.39618897, 12.9770918}, 1);
     }
 
@@ -650,13 +659,13 @@ public class ShortCircuitBalancedTest {
         );
     }
 
-    private static ShortCircuitFault createZeroImpedanceTriphasedGroundFault(String id, String busId) {
-        return createTriphasedGroundFault(id, busId, Complex.ZERO);
+    private static ShortCircuitFault createZeroImpedanceThreePhaseFault(String id, String busId) {
+        return createThreePhaseFault(id, busId, Complex.ZERO);
     }
 
-    private static ShortCircuitFault createTriphasedGroundFault(String id, String busId, Complex impedance) {
-        return new ShortCircuitFault(busId, id, busId, new ShortCircuitFaultImpedance(impedance),
-                ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND);
+    private static ShortCircuitFault createThreePhaseFault(String id, String busId, Complex impedance) {
+        return new ShortCircuitFault(new CalculationLocation(busId), id, busId, new ShortCircuitFaultImpedance(impedance),
+                ShortCircuitFault.ShortCircuitType.THREE_PHASE);
     }
 
     private static double getCurrentResult(ShortCircuitAnalysisResult scar, String faultId) {
@@ -670,9 +679,9 @@ public class ShortCircuitBalancedTest {
         }
     }
 
-    private static void assertFeederCurrents(List<FaultResult> faultResults, double[] expected, String genId) {
+    private static void assertFeederCurrents(List<FaultResult> faultResults, double[] expected, String feederId) {
         for (int i = 0; i < expected.length; i++) {
-            double result = faultResults.get(i).getFeederCurrent(genId);
+            double result = faultResults.get(i).getFeederCurrent(feederId);
             assertEquals(expected[i], result, ShortCircuitBalancedTest.DELTA_I_A);
         }
     }

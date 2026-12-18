@@ -98,7 +98,7 @@ public class ShortCircuitResultPrinter {
                 }
             }
 
-            if (shortCircuitResult.getShortCircuitFault().getType() == ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND) {
+            if (shortCircuitResult.getShortCircuitFault().getType() == ShortCircuitFault.ShortCircuitType.THREE_PHASE) {
                 continue;
             }
 

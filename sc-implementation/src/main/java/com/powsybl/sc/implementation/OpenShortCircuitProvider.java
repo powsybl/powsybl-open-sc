@@ -31,12 +31,10 @@ import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static com.powsybl.openloadflow.util.PerUnit.SB;
-import static com.powsybl.sc.util.ShortCircuitHelper.createInnerZonePredicate;
-import static com.powsybl.sc.util.ShortCircuitHelper.getOrDefaultOpenScParameters;
+import static com.powsybl.sc.util.ShortCircuitHelper.*;
 import static org.apache.commons.math3.complex.ComplexUtils.polar2Complex;
 
 /**
@@ -79,19 +77,20 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
         List<ShortCircuitFault> faultsList = new ArrayList<>();
         Map<ShortCircuitFault, Fault> scFaultToFault = new HashMap<>(); // for now, we use this map to get the correspondence between short circuit provider and internal modeling of fault
 
-        Pair<Boolean, Boolean> faultTypes = buildFaultLists(network, faults, faultsList, scFaultToFault, parameters);
-        boolean existBalancedFaults = faultTypes.getKey();
-        boolean existUnbalancedFaults = faultTypes.getValue();
+        buildFaultLists(network, faults, faultsList, scFaultToFault, parameters);
 
         // lists to store the results
         List<FaultResult> faultResults = new ArrayList<>();
 
-        if (existBalancedFaults) {
-            runBalancedAnalysis(network, parameters, scFaultToFault, faultsList, faultResults);
+        List<ShortCircuitFault> balancedFaults = faultsList.stream()
+                .filter(scFault -> ShortCircuitBalancedEngine.SUPPORTED_FAULT_TYPES.contains(scFault.getType())).toList();
+        List<ShortCircuitFault> unbalancedFaults = faultsList.stream()
+                .filter(scFault -> ShortCircuitUnbalancedEngine.SUPPORTED_FAULT_TYPES.contains(scFault.getType())).toList();
+        if (!balancedFaults.isEmpty()) {
+            runBalancedAnalysis(network, parameters, scFaultToFault, balancedFaults, faultResults);
         }
-
-        if (existUnbalancedFaults) {
-            runUnbalancedAnalysis(network, parameters, scFaultToFault, faultsList, faultResults);
+        if (!unbalancedFaults.isEmpty()) {
+            runUnbalancedAnalysis(network, parameters, scFaultToFault, unbalancedFaults, faultResults);
         }
 
         LOGGER.info("Short circuit calculation done in {} ms", stopwatch.elapsed(TimeUnit.MILLISECONDS));
@@ -117,7 +116,6 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
         engine.run();
         ShortCircuitParameters shortCircuitParameters = engine.getShortCircuitParameters();
         OpenShortCircuitParameters openScParameters = shortCircuitParameters.getExtension(OpenShortCircuitParameters.class);
-        Predicate<LfBus> innerZone = createInnerZonePredicate(network, openScParameters.getInnerZoneBusIds());
 
         // the results per faults might be inconsistent if many buses per voltage level
         // TODO : see how this could be improved by allowing results per electrical bus on the short circuit provider
@@ -138,8 +136,8 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
 
             List<ShortCircuitBusResults> busResults = new ArrayList<>();
             if (shortCircuitParameters.isWithVoltageResult()) {
-                fillBusResults(engine.getLfNetwork(), busResults, scResult, engine.getInitialVoltages(),
-                        shortCircuitParameters.getMinVoltageDropProportionalThreshold(), innerZone);
+                fillBusResults(network, engine.getLfNetwork(), busResults, scResult, engine.getInitialVoltages(),
+                        shortCircuitParameters.getMinVoltageDropProportionalThreshold(), openScParameters.getInnerZoneBusIds());
             }
             MagnitudeFaultResult magnitudeFaultResult = new MagnitudeFaultResult(fault, 0., feederResults,
                     limitViolations, iccMagnitude, voltage, busResults, Duration.ZERO, FaultResult.Status.SUCCESS);
@@ -181,56 +179,54 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
         }
     }
 
-    private void fillBusResults(LfNetwork lfNetwork, List<ShortCircuitBusResults> busResults, ShortCircuitResult scResult,
-                                List<Complex> initialVoltages, double minVoltDropProportional, Predicate<LfBus> innerZone) {
+    private void fillBusResults(Network network, LfNetwork lfNetwork, List<ShortCircuitBusResults> busResults, ShortCircuitResult scResult,
+                                List<Complex> initialVoltages, double minVoltDropProportional, Set<String> innerZone) {
         List<FortescueValue> dVoltages = scResult.getBusNum2Dv();
         for (LfBus lfBus : lfNetwork.getBuses()) {
-            if (innerZone.test(lfBus)) {
-                int num = lfBus.getNum();
-                Complex initialVpu = initialVoltages.get(num);
-                Complex dVpu = polar2Complex(dVoltages.get(num).getPositiveMagnitude(), dVoltages.get(num).getPositiveAngle());
-                double voltageDropProportional = dVpu.abs() / initialVpu.abs();
-                Complex finalVpu = initialVpu.add(dVpu);
+            Set<String> busIds = getBusIdsFromLfBus(network, lfBus);
+            if (!isBusInInnerZone(busIds, innerZone)) {
+                continue;
+            }
 
-                if (voltageDropProportional >= minVoltDropProportional) {
-                    String voltLevelId = lfBus.getVoltageLevelId();
-                    String busId = lfBus.getId();
-                    double nominalV = lfBus.getNominalV();
-                    double initialV = nominalV * initialVpu.abs();
-                    double finalV = nominalV * finalVpu.abs();
-                    MagnitudeShortCircuitBusResults result = new MagnitudeShortCircuitBusResults(voltLevelId, busId, initialV, finalV, voltageDropProportional);
-                    busResults.add(result);
-                }
+            int num = lfBus.getNum();
+            Complex initialVpu = initialVoltages.get(num);
+            Complex dVpu = polar2Complex(dVoltages.get(num).getPositiveMagnitude(), dVoltages.get(num).getPositiveAngle());
+            double voltageDropProportional = dVpu.abs() / initialVpu.abs();
+            Complex finalVpu = initialVpu.add(dVpu);
+
+            if (voltageDropProportional >= minVoltDropProportional) {
+                String voltLevelId = lfBus.getVoltageLevelId();
+                double nominalV = lfBus.getNominalV();
+                double initialV = nominalV * initialVpu.abs();
+                double finalV = nominalV * finalVpu.abs();
+
+                // Only write results for iidm buses with iidm ids in inner zone
+                busIds.forEach(id -> {
+                    Bus bus = network.getBusBreakerView().getBus(id);
+                    if (isBusInInnerZone(busIds, innerZone)) {
+                        String busId = bus.getId();
+                        MagnitudeShortCircuitBusResults result = new MagnitudeShortCircuitBusResults(voltLevelId, busId, initialV, finalV, voltageDropProportional);
+                        busResults.add(result);
+                    }
+                });
             }
         }
     }
 
-    public Pair<Boolean, Boolean> buildFaultLists(Network network, List<Fault> faults, List<ShortCircuitFault> balancedFaultsList,
+    public void buildFaultLists(Network network, List<Fault> faults, List<ShortCircuitFault> faultsList,
                                                   Map<ShortCircuitFault, Fault> scFaultToFault, ShortCircuitParameters parameters) {
-        boolean existBalancedFaults = false;
-        boolean existUnbalancedFaults = false;
         Set<String> innerZoneBusIds = parameters.getExtension(OpenShortCircuitParameters.class).getInnerZoneBusIds();
 
         for (Fault fault : faults) {
             if (!isInInnerZone(fault, innerZoneBusIds, network)) {
                 continue;
             }
-            ShortCircuitFault.ShortCircuitType scType = toShortCircuitType(fault);
-            if (scType != null) {
-                if (scType == ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND) {
-                    existBalancedFaults = true;
-                } else if (scType == ShortCircuitFault.ShortCircuitType.MONOPHASED) {
-                    existUnbalancedFaults = true;
-                }
-                try {
-                    fillFaultLists(fault, network, scType, balancedFaultsList, scFaultToFault);
-                } catch (IllegalArgumentException e) {
-                    LOGGER.warn("Invalid fault '{}': {}. Fault is ignored.", fault.getId(), e.getMessage());
-                }
+            try {
+                fillFaultLists(fault, network, faultsList, scFaultToFault);
+            } catch (IllegalArgumentException e) {
+                LOGGER.warn("Invalid fault '{}': {}. Fault is ignored.", fault.getId(), e.getMessage());
             }
         }
-
-        return new Pair<>(existBalancedFaults, existUnbalancedFaults);
     }
 
     private static boolean isInInnerZone(Fault fault, Set<String> innerZoneBusIds, Network network) {
@@ -248,13 +244,71 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
 
     private static ShortCircuitFault.ShortCircuitType toShortCircuitType(Fault fault) {
         return switch (fault.getFaultType()) {
-            case THREE_PHASE -> ShortCircuitFault.ShortCircuitType.TRIPHASED_GROUND;
-            case SINGLE_PHASE -> ShortCircuitFault.ShortCircuitType.MONOPHASED;
-            default -> {
-                LOGGER.warn("Short circuit of unknown type, fault: {} is ignored", fault.getId());
-                yield null;
-            }
+            case THREE_PHASE -> ShortCircuitFault.ShortCircuitType.THREE_PHASE;
+            case SINGLE_PHASE -> ShortCircuitFault.ShortCircuitType.SINGLE_PHASE;
+            case LINE_TO_LINE -> ShortCircuitFault.ShortCircuitType.LINE_TO_LINE;
+            case LINE_TO_LINE_WITH_EARTH_CONNECTION -> ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION;
         };
+    }
+
+    private void fillFaultLists(Fault fault, Network network, List<ShortCircuitFault> faultsList, Map<ShortCircuitFault, Fault> scFaultToFault) {
+
+        Complex zFaultToGround = computeFaultImpedanceToGround(fault);
+        ShortCircuitFault.ShortCircuitType scType = toShortCircuitType(fault);
+        String elementId = fault.getElementId();
+        ShortCircuitFault sc;
+
+        if (fault instanceof BranchFault branchFault) { // Branch fault
+            Pair<String, String> branchBusIds = getBranchBusIdsFromElementId(elementId, fault.getId(), network);
+
+            if (branchBusIds == null) {
+                return;
+            }
+
+            CalculationLocation location = new CalculationLocation(branchBusIds.getKey(), branchBusIds.getValue(), branchFault.getProportionalLocation());
+            // Convert fault impedance from Ohm into PerUnit
+            Complex zFaultToGroundPerUnit = zFaultToGround.divide(new Complex(getZPerUnitForBranch(fault, network), 0));
+            ShortCircuitFaultImpedance scz = toFaultImpedance(zFaultToGroundPerUnit, scType);
+            sc = new ShortCircuitFault(location, branchFault.getId(), elementId, scz, scType);
+            checkForBranchNominalVoltageCoherency(network, branchBusIds.getKey(), branchBusIds.getValue());
+        } else { //Bus fault
+            String busId = getBusId(elementId, fault.getId(), network);
+
+            if (busId == null) {
+                return;
+            }
+            // Convert fault impedance from Ohm into PerUnit
+            Complex zFaultToGroundPerUnit = zFaultToGround.divide(new Complex(getZPerUnitForBus(fault, network), 0));
+            ShortCircuitFaultImpedance scz = toFaultImpedance(zFaultToGroundPerUnit, scType);
+            sc = new ShortCircuitFault(new CalculationLocation(busId), fault.getId(), elementId, scz, scType);
+        }
+
+        faultsList.add(sc);
+        scFaultToFault.put(sc, fault);
+    }
+
+    private static ShortCircuitFaultImpedance toFaultImpedance(Complex zFaultPerUnit, ShortCircuitFault.ShortCircuitType scType) {
+        // a line-to-line fault has no connection to the ground: the fault impedance is between the two faulted phases
+        if (scType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE) {
+            return new ShortCircuitFaultImpedance(Complex.ZERO, zFaultPerUnit, Complex.ZERO);
+        }
+        return new ShortCircuitFaultImpedance(zFaultPerUnit);
+    }
+
+    private Complex computeFaultImpedanceToGround(Fault fault) {
+        double rFault = fault.getRToGround();
+        double xFault = fault.getXToGround();
+        Complex zFaultToGround;
+        if (fault.getConnectionType() == Fault.ConnectionType.SERIES) {
+            // Zf = r + jx
+            zFaultToGround = new Complex(rFault, xFault);
+        } else {
+            // Zf = (r*jx)/(r+jx) for ConnectionType.PARALLEL
+            zFaultToGround = new Complex(rFault, 0)
+                    .multiply(new Complex(0, xFault))
+                    .divide(new Complex(rFault, xFault));
+        }
+        return zFaultToGround;
     }
 
     private void checkForBranchNominalVoltageCoherency(Network network, String busId1, String busId2) {
@@ -268,53 +322,6 @@ public class OpenShortCircuitProvider implements ShortCircuitAnalysisProvider {
         if (nominalV1 != nominalV2) {
             LOGGER.warn("Default on a Branch connecting two Buses of different nominal voltages: A fictitious ideal transformer is added at side 1 of the branch");
         }
-    }
-
-    private void fillFaultLists(Fault fault, Network network, ShortCircuitFault.ShortCircuitType scType, List<ShortCircuitFault> balancedFaultsList, Map<ShortCircuitFault, Fault> scFaultToFault) {
-        double rFault = fault.getRToGround();
-        double xFault = fault.getXToGround();
-        Complex zFaultToGround;
-        if (fault.getConnectionType() == Fault.ConnectionType.SERIES) {
-            // Zf = r + jx
-            zFaultToGround = new Complex(rFault, xFault);
-        } else {
-            // Zf = (r*jx)/(r+jx) for ConnectionType.PARALLEL
-            zFaultToGround = new Complex(rFault, 0)
-                    .multiply(new Complex(0, xFault))
-                    .divide(new Complex(rFault, xFault));
-        }
-
-        ShortCircuitFault sc;
-        // TODO : see how to get lfBus from iidm Bus
-        String elementId = fault.getElementId();
-
-        if (fault instanceof BranchFault branchFault) { // Branch fault
-            Pair<String, String> branchBusIds = getBranchBusIdsFromElementId(elementId, fault.getId(), network);
-
-            if (branchBusIds == null) {
-                return;
-            }
-
-            CalculationLocation location = new CalculationLocation(branchBusIds.getKey(), branchBusIds.getValue(), branchFault.getProportionalLocation());
-            // Convert fault impedance from Ohm into PerUnit
-            Complex zFaultToGroundPerUnit = zFaultToGround.divide(new Complex(getZPerUnitForBranch(fault, network), 0));
-            ShortCircuitFaultImpedance scz = new ShortCircuitFaultImpedance(zFaultToGroundPerUnit);
-            sc = new ShortCircuitFault(location, branchFault.getId(), elementId, scz, scType);
-            checkForBranchNominalVoltageCoherency(network, branchBusIds.getKey(), branchBusIds.getValue());
-        } else { //Bus fault
-            String busId = getBusId(elementId, fault.getId(), network);
-
-            if (busId == null) {
-                return;
-            }
-            // Convert fault impedance from Ohm into PerUnit
-            Complex zFaultToGroundPerUnit = zFaultToGround.divide(new Complex(getZPerUnitForBus(fault, network), 0));
-            ShortCircuitFaultImpedance scz = new ShortCircuitFaultImpedance(zFaultToGroundPerUnit);
-            sc = new ShortCircuitFault(busId, fault.getId(), elementId, scz, scType);
-        }
-
-        balancedFaultsList.add(sc);
-        scFaultToFault.put(sc, fault);
     }
 
     private static Pair<String, String> getBranchBusIdsFromElementId(String elementId, String faultId, Network network) {

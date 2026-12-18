@@ -15,11 +15,10 @@ import static com.powsybl.sc.extensions.FortescueConstants.FORTESCUE_A2;
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-public class BiphasedShortCircuitCalculator extends AbstractShortCircuitCalculator {
+public class LineToLineCalculator extends AbstractShortCircuitCalculator {
 
-    public BiphasedShortCircuitCalculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault, Complex initV) {
-        super(zdf, zof, zFault, initV);
-
+    public LineToLineCalculator(Complex zdf, ShortCircuitFaultImpedance zFault, Complex initV) {
+        super(zdf, zFault, initV);
     }
 
     public void computeCurrents() {
@@ -63,10 +62,10 @@ public class BiphasedShortCircuitCalculator extends AbstractShortCircuitCalculat
 
         Complex zt = zdf.multiply(2).add(zfault.zb());
 
-        Complex ib = initV.multiply(-Math.sqrt(3.)).divide(zt).multiply(new Complex(0., 1.));
+        Complex ib = initV.multiply(-Math.sqrt(3.)).divide(zt).multiply(Complex.I);
 
         // Compute the currents from step 1 formula :
-        io = new Complex(0.);
+        io = Complex.ZERO;
         id = ib.divide(3.).multiply(FORTESCUE_A.subtract(FORTESCUE_A2));
         ii = id.multiply(-1.);
 
