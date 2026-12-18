@@ -63,7 +63,7 @@ public class LineToLineCalculator extends AbstractShortCircuitCalculator {
 
         Complex zt = zdf.multiply(2).add(zfault.zb());
 
-        Complex ib = initV.multiply(-Math.sqrt(3.)).divide(zt).multiply(new Complex(0., 1.));
+        Complex ib = initV.multiply(-Math.sqrt(3.)).divide(zt).multiply(Complex.I);
 
         // Compute the currents from step 1 formula :
         io = Complex.ZERO;

@@ -7,6 +7,7 @@
  */
 package com.powsybl.sc.implementation;
 
+import com.powsybl.sc.util.TwoBusImpedanceLinearResolutionResult;
 import org.apache.commons.math3.complex.Complex;
 
 /**
@@ -47,16 +48,16 @@ public class LineToLineCommonSupportCalculator extends AbstractShortCircuitCalcu
 
     public LineToLineCommonSupportCalculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault,
                                              Complex initV, Complex v2dInit,
-                                             Complex zo12, Complex zo22, Complex zo21,
-                                             Complex zd12, Complex zd22, Complex zd21) {
+                                             TwoBusImpedanceLinearResolutionResult homoResult,
+                                             TwoBusImpedanceLinearResolutionResult directResult) {
         super(zdf, zof, zFault, initV);
-        this.zo12 = zo12;
-        this.zo22 = zo22;
-        this.zo21 = zo21;
+        this.zo12 = homoResult.getZ12();
+        this.zo22 = homoResult.getZ22();
+        this.zo21 = homoResult.getZ21();
 
-        this.zd12 = zd12;
-        this.zd22 = zd22;
-        this.zd21 = zd21;
+        this.zd12 = directResult.getZ12();
+        this.zd22 = directResult.getZ22();
+        this.zd21 = directResult.getZ21();
 
         // By default, zif = zdf
         this.zif = zdf;

@@ -106,38 +106,20 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
 
             for (ShortCircuitFault scf : matchingFaultsAtBus1) {
 
-                Complex io;
-                Complex id;
-                Complex ii;
-
                 ShortCircuitResult res;
-
                 if (shortCircuitType == ShortCircuitFault.ShortCircuitType.SINGLE_PHASE
                         || shortCircuitType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE
                         || shortCircuitType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE_WITH_EARTH_CONNECTION) {
-                    if (shortCircuitType == ShortCircuitFault.ShortCircuitType.SINGLE_PHASE) {
-                        SinglePhaseCalculator singlePhaseCalculator = new SinglePhaseCalculator(zdf, zof, scf.getZf(), v1dInit);
-                        singlePhaseCalculator.computeCurrents();
-
-                        io = singlePhaseCalculator.getIo();
-                        id = singlePhaseCalculator.getId();
-                        ii = singlePhaseCalculator.getIi();
-
-                    } else if (shortCircuitType == ShortCircuitFault.ShortCircuitType.LINE_TO_LINE) {
-                        LineToLineCalculator lineToLineCalculator = new LineToLineCalculator(zdf, zof, scf.getZf(), v1dInit);
-                        lineToLineCalculator.computeCurrents();
-
-                        io = lineToLineCalculator.getIo();
-                        id = lineToLineCalculator.getId();
-                        ii = lineToLineCalculator.getIi();
-                    } else {
-                        LineToLineWithEarthConnectionCalculator lineToLineWithEarthCalculator = new LineToLineWithEarthConnectionCalculator(zdf, zof, scf.getZf(), v1dInit);
-                        lineToLineWithEarthCalculator.computeCurrents();
-
-                        io = lineToLineWithEarthCalculator.getIo();
-                        id = lineToLineWithEarthCalculator.getId();
-                        ii = lineToLineWithEarthCalculator.getIi();
-                    }
+                    AbstractShortCircuitCalculator calculator = switch (shortCircuitType) {
+                        case SINGLE_PHASE -> new SinglePhaseCalculator(zdf, zof, scf.getZf(), v1dInit);
+                        case LINE_TO_LINE -> new LineToLineCalculator(zdf, zof, scf.getZf(), v1dInit);
+                        case LINE_TO_LINE_WITH_EARTH_CONNECTION -> new LineToLineWithEarthConnectionCalculator(zdf, zof, scf.getZf(), v1dInit);
+                        default -> throw new IllegalStateException("Unexpected short circuit type: " + shortCircuitType);
+                    };
+                    calculator.computeCurrents();
+                    Complex io = calculator.getIo();
+                    Complex id = calculator.getId();
+                    Complex ii = calculator.getIi();
 
                     res = buildUnbalancedResult(id, io, ii, zdf, zof,
                             directResult, homopolarResult,
@@ -157,37 +139,21 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                         LfBus lfBus2 = commonSupportDirectResult.getBus2();
                         if (lfBus2.getId().equals(scf.getCalculationLocation().getLfBus2Info())) {
 
-                            Complex zo12 = commonSupportHomoResult.getZ12();
-                            Complex zo22 = commonSupportHomoResult.getZ22();
-                            Complex zo21 = commonSupportHomoResult.getZ21();
-
-                            Complex zd12 = commonSupportDirectResult.getZ12();
-                            Complex zd22 = commonSupportDirectResult.getZ22();
-                            Complex zd21 = commonSupportDirectResult.getZ21();
-
-                            LineToLineCommonSupportCalculator commonSupportCalculator;
-                            if (scf.getCommonSupportPhasePair() == ShortCircuitFault.CommonSupportPhasePair.C1_A2) {
-                                commonSupportCalculator = new CommonSupportC1A2Calculator(zdf, zof, scf.getZf(), v1dInit, commonSupportDirectResult.getV2(),
-                                        zo12, zo22, zo21,
-                                        zd12, zd22, zd21);
-                            } else if (scf.getCommonSupportPhasePair() == ShortCircuitFault.CommonSupportPhasePair.C1_B2) {
-                                commonSupportCalculator = new CommonSupportC1B2Calculator(zdf, zof, scf.getZf(), v1dInit, commonSupportDirectResult.getV2(),
-                                        zo12, zo22, zo21,
-                                        zd12, zd22, zd21);
-                            } else if (scf.getCommonSupportPhasePair() == ShortCircuitFault.CommonSupportPhasePair.C1_C2) {
-                                commonSupportCalculator = new CommonSupportC1C2Calculator(zdf, zof, scf.getZf(), v1dInit, commonSupportDirectResult.getV2(),
-                                        zo12, zo22, zo21,
-                                        zd12, zd22, zd21);
-                            } else {
-                                throw new IllegalArgumentException(" short circuit fault of type : " + scf.getCommonSupportPhasePair() + " not yet handled");
-                            }
-
+                            LineToLineCommonSupportCalculator commonSupportCalculator = switch (scf.getCommonSupportPhasePair()) {
+                                case C1_A2 -> new CommonSupportC1A2Calculator(zdf, zof, scf.getZf(), v1dInit, commonSupportDirectResult.getV2(),
+                                        commonSupportHomoResult,
+                                        commonSupportDirectResult);
+                                case C1_B2 -> new CommonSupportC1B2Calculator(zdf, zof, scf.getZf(), v1dInit, commonSupportDirectResult.getV2(),
+                                        commonSupportHomoResult,
+                                        commonSupportDirectResult);
+                                case C1_C2 -> new CommonSupportC1C2Calculator(zdf, zof, scf.getZf(), v1dInit, commonSupportDirectResult.getV2(),
+                                        commonSupportHomoResult,
+                                        commonSupportDirectResult);
+                            };
+                            commonSupportCalculator.computeCurrents();
                             Complex v2dInit = commonSupportDirectResult.getV2();
 
-                            res = buildUnbalancedCommonSuppportResult(commonSupportCalculator.getId(), commonSupportCalculator.getIo(), commonSupportCalculator.getIi(),
-                                    commonSupportCalculator.getI2d(), commonSupportCalculator.getI2o(), commonSupportCalculator.getI2i(),
-                                    commonSupportCalculator.getVd(), commonSupportCalculator.getVo(), commonSupportCalculator.getVi(),
-                                    commonSupportCalculator.getV2d(), commonSupportCalculator.getV2o(), commonSupportCalculator.getV2i(),
+                            res = buildUnbalancedCommonSuppportResult(commonSupportCalculator,
                                     zdf, zof,
                                     directResult, homopolarResult, scf,
                                     lfBus1, v1dInit, lfNetwork,
@@ -263,8 +229,7 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
         return res;
     }
 
-    public ShortCircuitResult buildUnbalancedCommonSuppportResult(Complex id, Complex io, Complex ii, Complex i2d, Complex i2o, Complex i2i,
-                                                                  Complex dvd, Complex dvo, Complex dvi, Complex dv2d, Complex dv2o, Complex dv2i, Complex zdf, Complex zof,
+    public ShortCircuitResult buildUnbalancedCommonSuppportResult(LineToLineCommonSupportCalculator commonSupportCalculator, Complex zdf, Complex zof,
                                                                   ImpedanceLinearResolutionResult directResult,
                                                                   ImpedanceLinearResolutionResult homopolarResult, ShortCircuitFault scf,
                                                                   LfBus lfBus1, Complex v1dInit, LfNetwork lfNetwork,
@@ -272,6 +237,18 @@ public class ShortCircuitUnbalancedEngine extends AbstractShortCircuitEngine {
                                                                   TwoBusImpedanceLinearResolutionResult commonSupportDirectResult,
                                                                   TwoBusImpedanceLinearResolutionResult commonSupportHomoResult) {
 
+        Complex id = commonSupportCalculator.getId();
+        Complex io = commonSupportCalculator.getIo();
+        Complex ii = commonSupportCalculator.getIi();
+        Complex dvd = commonSupportCalculator.getVd();
+        Complex dvo = commonSupportCalculator.getVo();
+        Complex dvi = commonSupportCalculator.getVi();
+        Complex i2d = commonSupportCalculator.getI2d();
+        Complex i2o = commonSupportCalculator.getI2o();
+        Complex i2i = commonSupportCalculator.getI2i();
+        Complex dv2d = commonSupportCalculator.getV2d();
+        Complex dv2o = commonSupportCalculator.getV2o();
+        Complex dv2i = commonSupportCalculator.getV2i();
         //record the results
         ShortCircuitResult res = new ShortCircuitResult(scf, lfBus1,
                 id, io, ii,

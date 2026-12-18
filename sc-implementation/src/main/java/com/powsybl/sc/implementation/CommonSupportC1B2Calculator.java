@@ -7,6 +7,7 @@
  */
 package com.powsybl.sc.implementation;
 
+import com.powsybl.sc.util.TwoBusImpedanceLinearResolutionResult;
 import org.apache.commons.math3.complex.Complex;
 
 import static com.powsybl.sc.extensions.FortescueConstants.FORTESCUE_A;
@@ -20,9 +21,9 @@ public class CommonSupportC1B2Calculator extends LineToLineCommonSupportCalculat
     public CommonSupportC1B2Calculator(Complex zdf, Complex zof, ShortCircuitFaultImpedance zFault,
                                        Complex initV,
                                        Complex v2dInit,
-                                       Complex zo12, Complex zo22, Complex zo21,
-                                       Complex zd12, Complex zd22, Complex zd21) {
-        super(zdf, zof, zFault, initV, v2dInit, zo12, zo22, zo21, zd12, zd22, zd21);
+                                       TwoBusImpedanceLinearResolutionResult homoResult,
+                                       TwoBusImpedanceLinearResolutionResult directResult) {
+        super(zdf, zof, zFault, initV, v2dInit, homoResult, directResult);
 
         //Description of the fault (short circuit between c1 and a2) :
         // a1 ---------------x------------------  by definition : Ia1 = Ib1 = Ia2 = Ic2 = 0
