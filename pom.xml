@@ -112,6 +112,11 @@
                 <artifactId>powsybl-na-commons</artifactId>
                 <version>${powsybl-network-analysis.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.powsybl</groupId>
+                <artifactId>powsybl-open-loadflow</artifactId>
+                <version>${powsybl-network-analysis.version}</version>
+            </dependency>
             <!-- project artifacts -->
             <dependency>
                 <groupId>${project.groupId}</groupId>
