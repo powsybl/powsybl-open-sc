@@ -18,7 +18,7 @@ import com.powsybl.sc.util.extensions.TwoWindingsTransformerNorm;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.powsybl.sc.extensions.ShortCircuitConstants.POWER_EPSILON_MVA;
+import static com.powsybl.sc.implementation.ShortCircuitConstants.POWER_EPSILON_MVA;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>

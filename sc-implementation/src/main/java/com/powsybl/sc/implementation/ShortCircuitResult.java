@@ -10,8 +10,6 @@ package com.powsybl.sc.implementation;
 import com.powsybl.iidm.network.ThreeSides;
 import com.powsybl.math.matrix.ComplexMatrix;
 import com.powsybl.openloadflow.network.*;
-import com.powsybl.sc.extensions.FrequencyType;
-import com.powsybl.sc.extensions.OpenShortCircuitParameters;
 import com.powsybl.sc.util.*;
 import com.powsybl.shortcircuit.FortescueValue;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
@@ -21,8 +19,8 @@ import org.apache.commons.math3.util.FastMath;
 
 import java.util.*;
 
-import static com.powsybl.sc.extensions.ShortCircuitConstants.CURRENT_EPSILON_PU;
-import static com.powsybl.sc.extensions.ShortCircuitConstants.IMPEDANCE_EPSILON_PU;
+import static com.powsybl.sc.implementation.ShortCircuitConstants.CURRENT_EPSILON_PU;
+import static com.powsybl.sc.implementation.ShortCircuitConstants.IMPEDANCE_EPSILON_PU;
 import static com.powsybl.sc.implementation.ShortCircuitFault.ShortCircuitType.*;
 
 /**

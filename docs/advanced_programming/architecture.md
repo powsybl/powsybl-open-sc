@@ -4,8 +4,8 @@
 
 | Module | Content |
 |---|---|
-| `sc-extensions` | IIDM extensions for short-circuit data (`GeneratorShortCircuit2`, `GeneratorFortescueType`, `LoadShortCircuit`), the `OpenShortCircuitParameters` extension and the shared constants. |
-| `sc-implementation` | The `ShortCircuitAnalysisProvider` implementation, the engines, the fault calculators and the admittance matrix. |
+| `sc-extensions` | IIDM extensions for short-circuit data (`GeneratorShortCircuit2`, `GeneratorFortescueType`, `LoadShortCircuit`) and the Fortescue constants. |
+| `sc-implementation` | The `ShortCircuitAnalysisProvider` implementation, the `OpenShortCircuitParameters` extension, the engines, the fault calculators and the admittance matrix. |
 | `sc-cgmes` | The CGMES import post-processor that creates the short-circuit extensions. |
 
 ## Main classes

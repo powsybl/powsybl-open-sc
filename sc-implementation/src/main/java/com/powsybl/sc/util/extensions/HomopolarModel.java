@@ -10,13 +10,13 @@ package com.powsybl.sc.util.extensions;
 import com.powsybl.iidm.network.extensions.WindingConnectionType;
 import com.powsybl.math.matrix.ComplexMatrix;
 import com.powsybl.openloadflow.network.LfBranch;
-import com.powsybl.sc.extensions.FrequencyType;
+import com.powsybl.sc.implementation.FrequencyType;
 import org.apache.commons.math3.complex.Complex;
 import org.apache.commons.math3.complex.ComplexUtils;
 
 import java.util.Objects;
 
-import static com.powsybl.sc.extensions.ShortCircuitConstants.IMPEDANCE_EPSILON_PU;
+import static com.powsybl.sc.implementation.ShortCircuitConstants.IMPEDANCE_EPSILON_PU;
 
 /**
  * zero sequence additional attributes
