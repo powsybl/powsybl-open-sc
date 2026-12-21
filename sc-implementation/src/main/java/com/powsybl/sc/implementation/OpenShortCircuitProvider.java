@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import static com.powsybl.na.util.PerUnit.SB;
+import static com.powsybl.na.commons.PerUnit.SB;
 import static com.powsybl.sc.util.ShortCircuitHelper.createInnerZonePredicate;
 import static com.powsybl.sc.util.ShortCircuitHelper.getOrDefaultOpenScParameters;
 import static org.apache.commons.math3.complex.ComplexUtils.polar2Complex;

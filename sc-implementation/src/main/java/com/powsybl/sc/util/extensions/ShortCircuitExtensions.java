@@ -21,7 +21,7 @@ import org.apache.commons.math3.complex.Complex;
 
 import java.util.Objects;
 
-import static com.powsybl.na.util.PerUnit.SB;
+import static com.powsybl.na.commons.PerUnit.SB;
 import static com.powsybl.sc.extensions.FortescueConstants.*;
 import static com.powsybl.sc.extensions.GeneratorShortCircuit2.DEFAULT_SUB_TRANS_RD;
 import static com.powsybl.sc.extensions.GeneratorShortCircuit2.DEFAULT_TRANS_RD;

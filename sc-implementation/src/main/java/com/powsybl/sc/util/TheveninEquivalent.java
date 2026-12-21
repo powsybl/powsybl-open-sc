@@ -11,7 +11,6 @@ import com.powsybl.iidm.network.Branch;
 import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.ThreeWindingsTransformer;
-import com.powsybl.na.ac.AcLoadFlowParameters;
 import com.powsybl.na.network.LfNetwork;
 import com.powsybl.na.network.impl.LfNetworkLoaderImpl;
 import com.powsybl.sc.implementation.OpenShortCircuitParameters;
@@ -38,8 +37,7 @@ public class TheveninEquivalent {
 
     public TheveninEquivalent(Network network, List<CalculationLocation> calculationLocations, ShortCircuitParameters shortCircuitParameters) {
         OpenShortCircuitParameters openScParameters = getOrDefaultOpenScParameters(shortCircuitParameters);
-        AcLoadFlowParameters acLoadFlowParameters = getAcLfParametersFromOpenScParameters(openScParameters);
-        LfNetwork lfNetwork = LfNetwork.load(network, new LfNetworkLoaderImpl(), acLoadFlowParameters.getNetworkParameters()).getFirst();
+        LfNetwork lfNetwork = LfNetwork.load(network, new LfNetworkLoaderImpl(), createNetworkParameters(openScParameters)).getFirst();
         ShortCircuitExtensions.add(network, lfNetwork);
         List<Complex> initialVoltages = fillInitialVoltages(lfNetwork, shortCircuitParameters);
         List<CalculationLocation> locationList = checkCalculationLocations(network, calculationLocations);

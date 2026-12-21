@@ -12,7 +12,6 @@ import com.powsybl.iidm.network.Branch;
 import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.ThreeWindingsTransformer;
-import com.powsybl.na.ac.AcLoadFlowParameters;
 import com.powsybl.na.network.LfBus;
 import com.powsybl.na.network.LfNetwork;
 import com.powsybl.na.network.impl.LfNetworkLoaderImpl;
@@ -57,8 +56,7 @@ public abstract class AbstractShortCircuitEngine {
         this.network = Objects.requireNonNull(network);
         this.shortCircuitParameters = Objects.requireNonNull(shortCircuitParameters);
         this.openShortCircuitParameters = getOrDefaultOpenScParameters(shortCircuitParameters);
-        AcLoadFlowParameters acLoadFlowParameters = getAcLfParametersFromOpenScParameters(openShortCircuitParameters);
-        this.lfNetwork = LfNetwork.load(network, new LfNetworkLoaderImpl(), acLoadFlowParameters.getNetworkParameters()).getFirst();
+        this.lfNetwork = LfNetwork.load(network, new LfNetworkLoaderImpl(), createNetworkParameters(openShortCircuitParameters)).getFirst();
         this.shortCircuitFaults = shortCircuitFaults;
         this.shortCircuitNorm = shortCircuitNorm;
         ShortCircuitExtensions.add(network, lfNetwork, shortCircuitNorm.getNormExtensions());

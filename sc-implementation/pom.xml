@@ -28,7 +28,15 @@
         </dependency>
         <dependency>
             <groupId>com.powsybl</groupId>
-            <artifactId>powsybl-network-analysis</artifactId>
+            <artifactId>powsybl-na-commons</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.powsybl</groupId>
+            <artifactId>powsybl-na-equations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.powsybl</groupId>
+            <artifactId>powsybl-na-network</artifactId>
         </dependency>
         <dependency>
             <groupId>com.powsybl</groupId>
