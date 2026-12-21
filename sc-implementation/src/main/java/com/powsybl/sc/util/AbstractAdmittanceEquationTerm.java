@@ -7,10 +7,10 @@
  */
 package com.powsybl.sc.util;
 
+import com.powsybl.na.equations.AbstractElementEquationTerm;
+import com.powsybl.na.equations.Variable;
+import com.powsybl.na.equations.VariableSet;
 import com.powsybl.na.network.*;
-import com.powsybl.openloadflow.equations.AbstractElementEquationTerm;
-import com.powsybl.openloadflow.equations.Variable;
-import com.powsybl.openloadflow.equations.VariableSet;
 import com.powsybl.sc.implementation.FrequencyType;
 import com.powsybl.sc.implementation.OpenShortCircuitParameters;
 import com.powsybl.shortcircuit.ShortCircuitParameters;

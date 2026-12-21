@@ -7,8 +7,8 @@
  */
 package com.powsybl.sc.util;
 
+import com.powsybl.na.equations.Quantity;
 import com.powsybl.na.network.ElementType;
-import com.powsybl.openloadflow.equations.Quantity;
 
 /**
  * @author Geoffroy Jamgotchian <geoffroy.jamgotchian at gmail.com>

@@ -7,11 +7,11 @@
  */
 package com.powsybl.sc.util;
 
+import com.powsybl.na.equations.AbstractElementEquationTerm;
+import com.powsybl.na.equations.Variable;
+import com.powsybl.na.equations.VariableSet;
 import com.powsybl.na.network.ElementType;
 import com.powsybl.na.network.LfBus;
-import com.powsybl.openloadflow.equations.AbstractElementEquationTerm;
-import com.powsybl.openloadflow.equations.Variable;
-import com.powsybl.openloadflow.equations.VariableSet;
 
 import java.util.List;
 import java.util.Objects;
