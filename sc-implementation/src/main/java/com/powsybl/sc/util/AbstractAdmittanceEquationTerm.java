@@ -11,8 +11,8 @@ import com.powsybl.openloadflow.equations.AbstractElementEquationTerm;
 import com.powsybl.openloadflow.equations.Variable;
 import com.powsybl.openloadflow.equations.VariableSet;
 import com.powsybl.openloadflow.network.*;
-import com.powsybl.sc.extensions.FrequencyType;
-import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.implementation.FrequencyType;
+import com.powsybl.sc.implementation.OpenShortCircuitParameters;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 
 import java.util.List;

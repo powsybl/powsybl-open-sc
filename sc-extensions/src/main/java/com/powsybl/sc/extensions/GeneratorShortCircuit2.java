@@ -17,6 +17,14 @@ public class GeneratorShortCircuit2 extends AbstractExtension<Generator> {
 
     public static final String NAME = "generatorShortCircuit2";
 
+    public static final double DEFAULT_TRANS_RD = 0;
+    public static final double DEFAULT_SUB_TRANS_RD = 0;
+    public static final double DEFAULT_COS_PHI = 0.85;
+    public static final double DEFAULT_RATED_U = 100.;
+    public static final double DEFAULT_CQ = 1.1;
+    public static final double DEFAULT_R1_X1_RATIO = 1.;
+    public static final double DEFAULT_IKQ = 10;
+
     public enum RotorType {
         UNDEFINED,
         TURBOSERIES_1

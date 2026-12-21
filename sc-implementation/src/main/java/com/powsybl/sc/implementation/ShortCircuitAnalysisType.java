@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  * SPDX-License-Identifier: MPL-2.0
  */
-package com.powsybl.sc.extensions;
+package com.powsybl.sc.implementation;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>

@@ -16,13 +16,16 @@ import com.powsybl.iidm.network.extensions.LineFortescue;
 import com.powsybl.iidm.network.extensions.WindingConnectionType;
 import com.powsybl.openloadflow.network.*;
 import com.powsybl.sc.extensions.*;
+import com.powsybl.sc.implementation.FrequencyType;
 import org.apache.commons.math3.complex.Complex;
 
 import java.util.Objects;
 
 import static com.powsybl.openloadflow.util.PerUnit.SB;
 import static com.powsybl.sc.extensions.FortescueConstants.*;
-import static com.powsybl.sc.extensions.ShortCircuitConstants.*;
+import static com.powsybl.sc.extensions.GeneratorShortCircuit2.DEFAULT_SUB_TRANS_RD;
+import static com.powsybl.sc.extensions.GeneratorShortCircuit2.DEFAULT_TRANS_RD;
+import static com.powsybl.sc.implementation.ShortCircuitConstants.*;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>

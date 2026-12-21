@@ -17,7 +17,6 @@ import com.powsybl.iidm.network.regulation.RegulationMode;
 import com.powsybl.loadflow.LoadFlow;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.sc.extensions.GeneratorFortescueTypeAdder;
-import com.powsybl.sc.extensions.OpenShortCircuitParameters;
 import com.powsybl.sc.util.ReferenceNetwork;
 import com.powsybl.shortcircuit.*;
 import org.apache.commons.math3.complex.Complex;
@@ -26,7 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
-import static com.powsybl.sc.extensions.ShortCircuitConstants.CURRENT_EPSILON_PU;
+import static com.powsybl.sc.implementation.ShortCircuitConstants.CURRENT_EPSILON_PU;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
