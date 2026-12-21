@@ -34,8 +34,7 @@ whatever their active power. Generators that are not selected are removed from t
 
 ## Validation
 
-- Inner zone bus ids that don't exist in the network are ignored, with a warning. If none of them exist, the analysis
-  fails with a `PowsyblException`.
+- Inner zone bus ids that don't exist in the network are ignored, with a warning.
 - Power thresholds must be positive. A negative or NaN value throws an `IllegalArgumentException`.
 - If no generator contributes to the fault current once the selection is applied, the analysis fails with a
   `PowsyblException`.

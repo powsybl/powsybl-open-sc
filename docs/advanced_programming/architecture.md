@@ -21,7 +21,7 @@ The `sc-implementation` module has two packages.
   `BiphasedCommonSupportShortCircuitCalculator`: they compute the sequence currents and voltages of an unbalanced fault
   from the Thevenin impedances.
 - `ShortCircuitNorm`, with `ShortCircuitNormNone` and `ShortCircuitNormIec`: voltage factors and correction factors.
-- `ShortCircuitResult`: currents, voltages and feeder results of one fault, in per-unit.
+- `ShortCircuitResult`: currents, power, voltages and feeder results of one fault, in per-unit.
 
 `com.powsybl.sc.util` contains the linear algebra:
 - `AdmittanceEquationSystem`: builds the equations $I = Y \cdot V$ from the network, with the admittance terms
@@ -41,7 +41,7 @@ The `sc-implementation` module has two packages.
 3. `ImpedanceLinearResolution` builds the admittance matrices (direct, and homopolar for unbalanced faults; at 50 Hz and
    20 Hz), factorizes them and extracts the Thevenin impedances.
 4. The engine computes the fault currents, and the bus voltages and feeder currents if `withVoltageResult` is `true`.
-5. The provider converts the per-unit results into `MagnitudeFaultResult`, in A and kV. It adds the feeder results
+5. The provider converts the per-unit results into `MagnitudeFaultResult`, in A, MW and kV. It adds the feeder results
    only for three-phase faults, and only if `withFeederResult` is `true`.
 
 ## Adding a parameter
