@@ -112,6 +112,7 @@ public final class ShortCircuitHelper {
     }
 
     public static LfNetworkParameters createNetworkParameters(OpenShortCircuitParameters openScParameters) {
+        Objects.requireNonNull(openScParameters);
         LoadFlowParameters loadFlowParameters = openScParameters.getLoadFlowParameters();
         LfNetworkParameters networkParameters = new LfNetworkParameters();
         return networkParameters
