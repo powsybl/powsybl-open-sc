@@ -10,7 +10,7 @@ package com.powsybl.sc.extensions;
 import com.powsybl.commons.extensions.AbstractExtensionAdder;
 import com.powsybl.iidm.network.Generator;
 
-import static com.powsybl.sc.extensions.ShortCircuitConstants.*;
+import static com.powsybl.sc.extensions.GeneratorShortCircuit2.*;
 
 /**
  * @author Geoffroy Jamgotchian <geoffroy.jamgotchian at gmail.com>

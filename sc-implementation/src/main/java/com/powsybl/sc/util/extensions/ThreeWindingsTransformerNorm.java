@@ -9,7 +9,7 @@ package com.powsybl.sc.util.extensions;
 
 import static com.powsybl.sc.extensions.FortescueConstants.DEFAULT_COEFF_RO;
 import static com.powsybl.sc.extensions.FortescueConstants.DEFAULT_COEFF_XO;
-import static com.powsybl.sc.extensions.ShortCircuitConstants.DEFAULT_COEFF_K;
+import static com.powsybl.sc.implementation.ShortCircuitConstants.DEFAULT_COEFF_K;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>

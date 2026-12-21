@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  * SPDX-License-Identifier: MPL-2.0
  */
-package com.powsybl.sc.extensions;
+package com.powsybl.sc.implementation;
 
 /**
  * @author Geoffroy Jamgotchian <geoffroy.jamgotchian at gmail.com>
@@ -23,18 +23,10 @@ public final class ShortCircuitConstants {
 
     public static final double IMPEDANCE_CONSISTENCY_TOLERANCE_PU = 1e-5;
 
-    public static final double DEFAULT_TRANS_RD = 0;
-    public static final double DEFAULT_SUB_TRANS_RD = 0;
     public static final double DEFAULT_COEFF_K = 1;
-    public static final double DEFAULT_COS_PHI = 0.85;
-    public static final double DEFAULT_RATED_U = 100.;
 
     public static final double DEFAULT_TRANS_XD = 20.; //supposed in ohms // TODO : check most standard value
     public static final double DEFAULT_SUB_TRANS_XD = 20.; //supposed in ohms // TODO : check most standard value
     public static final double DEFAULT_STEP_UP_XD = 0.; //supposed in ohms // TODO : check most standard value
-
-    public static final double DEFAULT_CQ = 1.1;
-    public static final double DEFAULT_R1_X1_RATIO = 1.;
-    public static final double DEFAULT_IKQ = 10;
 
 }

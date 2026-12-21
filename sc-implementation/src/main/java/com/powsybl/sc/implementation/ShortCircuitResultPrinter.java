@@ -17,7 +17,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Objects;
 
-import static com.powsybl.sc.extensions.ShortCircuitConstants.CURRENT_EPSILON_PU;
+import static com.powsybl.sc.implementation.ShortCircuitConstants.CURRENT_EPSILON_PU;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>

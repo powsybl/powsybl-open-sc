@@ -13,15 +13,15 @@ import com.powsybl.openloadflow.equations.EquationSystem;
 import com.powsybl.openloadflow.network.LfBranch;
 import com.powsybl.openloadflow.network.LfBus;
 import com.powsybl.openloadflow.network.LfNetwork;
-import com.powsybl.sc.extensions.FrequencyType;
-import com.powsybl.sc.extensions.OpenShortCircuitParameters;
+import com.powsybl.sc.implementation.FrequencyType;
+import com.powsybl.sc.implementation.OpenShortCircuitParameters;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
 import org.apache.commons.math3.complex.Complex;
 import org.apache.commons.math3.util.Pair;
 
 import java.util.*;
 
-import static com.powsybl.sc.extensions.ShortCircuitConstants.IMPEDANCE_CONSISTENCY_TOLERANCE_PU;
+import static com.powsybl.sc.implementation.ShortCircuitConstants.IMPEDANCE_CONSISTENCY_TOLERANCE_PU;
 import static com.powsybl.sc.util.ShortCircuitHelper.getOrDefaultOpenScParameters;
 
 /**
