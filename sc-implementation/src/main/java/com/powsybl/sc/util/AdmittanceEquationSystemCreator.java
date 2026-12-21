@@ -27,7 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-import static com.powsybl.openloadflow.util.PerUnit.SB;
+import static com.powsybl.na.util.PerUnit.SB;
 import static com.powsybl.sc.implementation.ShortCircuitConstants.ADMITTANCE_EPSILON_PU;
 import static com.powsybl.sc.implementation.ShortCircuitConstants.IMPEDANCE_EPSILON_PU;
 import static com.powsybl.sc.util.ShortCircuitHelper.*;

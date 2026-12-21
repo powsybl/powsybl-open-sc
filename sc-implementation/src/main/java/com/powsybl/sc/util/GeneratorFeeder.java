@@ -13,7 +13,7 @@ import com.powsybl.na.network.LfBus;
 import com.powsybl.na.network.LfGenerator;
 import org.apache.commons.math3.complex.Complex;
 
-import static com.powsybl.openloadflow.util.PerUnit.SB;
+import static com.powsybl.na.util.PerUnit.SB;
 
 /**
  * @author Hadrien Godard <hadrien.godard at artelys.com>
