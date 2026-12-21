@@ -7,7 +7,7 @@
  */
 package com.powsybl.sc.util;
 
-import com.powsybl.openloadflow.network.LfBus;
+import com.powsybl.na.network.LfBus;
 
 import java.util.HashMap;
 import java.util.Map;

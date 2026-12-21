@@ -8,9 +8,9 @@
 package com.powsybl.sc.util;
 
 import com.powsybl.iidm.network.Network;
+import com.powsybl.na.network.*;
 import com.powsybl.openloadflow.equations.EquationSystem;
 import com.powsybl.openloadflow.equations.VariableSet;
-import com.powsybl.openloadflow.network.*;
 import com.powsybl.sc.implementation.FrequencyType;
 import com.powsybl.sc.implementation.OpenShortCircuitParameters;
 import com.powsybl.sc.util.extensions.ScGenerator;

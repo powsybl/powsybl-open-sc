@@ -9,8 +9,8 @@ package com.powsybl.sc.util;
 
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.Terminal;
-import com.powsybl.openloadflow.network.LfBus;
-import com.powsybl.openloadflow.network.LfGenerator;
+import com.powsybl.na.network.LfBus;
+import com.powsybl.na.network.LfGenerator;
 import org.apache.commons.math3.complex.Complex;
 
 import static com.powsybl.openloadflow.util.PerUnit.SB;

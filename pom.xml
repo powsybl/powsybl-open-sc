@@ -57,8 +57,8 @@
     <properties>
         <java.version>21</java.version>
 
-        <powsybl-core.version>7.4.2</powsybl-core.version>
-        <powsybl-open-loadflow.version>2.4.0</powsybl-open-loadflow.version>
+        <powsybl-core.version>7.5.1</powsybl-core.version>
+        <powsybl-open-loadflow.version>3.0.2</powsybl-open-loadflow.version>
     </properties>
 
     <profiles>

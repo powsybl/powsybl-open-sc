@@ -14,7 +14,7 @@ import com.powsybl.iidm.network.extensions.GeneratorFortescue;
 import com.powsybl.iidm.network.extensions.GeneratorShortCircuit;
 import com.powsybl.iidm.network.extensions.LineFortescue;
 import com.powsybl.iidm.network.extensions.WindingConnectionType;
-import com.powsybl.openloadflow.network.*;
+import com.powsybl.na.network.*;
 import com.powsybl.sc.extensions.*;
 import com.powsybl.sc.implementation.FrequencyType;
 import org.apache.commons.math3.complex.Complex;
