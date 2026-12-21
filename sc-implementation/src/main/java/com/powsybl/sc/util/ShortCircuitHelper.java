@@ -83,16 +83,17 @@ public final class ShortCircuitHelper {
         GeneratorSelectionMode outerZoneMode = parameters.getOuterZoneGeneratorSelectionMode();
         boolean inInnerZone = innerZone.test(generator.getBus());
 
+        Generator iidmGenerator = network.getGenerator(generator.getOriginalId());
+        if (iidmGenerator == null) {
+            return false;
+        }
+
         GeneratorSelectionMode mode = inInnerZone ? innerZoneMode : outerZoneMode;
         if (mode == GeneratorSelectionMode.ALL) {
             return true;
         }
 
         // Synchronous condensers always contribute to the fault current, whatever their active power
-        Generator iidmGenerator = network.getGenerator(generator.getOriginalId());
-        if (iidmGenerator == null) {
-            return false;
-        }
         if (iidmGenerator.hasCondenserCapability()) {
             return true;
         }

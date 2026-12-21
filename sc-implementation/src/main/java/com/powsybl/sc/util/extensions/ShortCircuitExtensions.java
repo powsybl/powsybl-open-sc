@@ -227,6 +227,9 @@ public final class ShortCircuitExtensions {
 
     private static void addGeneratorExtension(Network network, LfGenerator lfGenerator, ShortCircuitNormExtensions shortCircuitNormExtensions) {
         Generator generator = network.getGenerator(lfGenerator.getOriginalId());
+        if (generator == null) {
+            return;
+        }
 
         double transX = DEFAULT_TRANS_XD;
         double subtransX = DEFAULT_SUB_TRANS_XD;
