@@ -8,9 +8,9 @@
 package com.powsybl.sc.util;
 
 import com.powsybl.iidm.network.Network;
-import com.powsybl.openloadflow.equations.EquationSystem;
-import com.powsybl.openloadflow.equations.VariableSet;
-import com.powsybl.openloadflow.network.*;
+import com.powsybl.na.equations.EquationSystem;
+import com.powsybl.na.equations.VariableSet;
+import com.powsybl.na.network.*;
 import com.powsybl.sc.implementation.FrequencyType;
 import com.powsybl.sc.implementation.OpenShortCircuitParameters;
 import com.powsybl.sc.util.extensions.ScGenerator;
@@ -27,7 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-import static com.powsybl.openloadflow.util.PerUnit.SB;
+import static com.powsybl.na.commons.PerUnit.SB;
 import static com.powsybl.sc.implementation.ShortCircuitConstants.ADMITTANCE_EPSILON_PU;
 import static com.powsybl.sc.implementation.ShortCircuitConstants.IMPEDANCE_EPSILON_PU;
 import static com.powsybl.sc.util.ShortCircuitHelper.*;

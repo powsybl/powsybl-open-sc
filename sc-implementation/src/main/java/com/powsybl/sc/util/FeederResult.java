@@ -7,7 +7,7 @@
  */
 package com.powsybl.sc.util;
 
-import com.powsybl.openloadflow.network.LfBus;
+import com.powsybl.na.network.LfBus;
 import org.apache.commons.math3.complex.Complex;
 
 /**

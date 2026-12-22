@@ -9,7 +9,7 @@ package com.powsybl.sc.util.extensions;
 
 import com.powsybl.iidm.network.extensions.WindingConnectionType;
 import com.powsybl.math.matrix.ComplexMatrix;
-import com.powsybl.openloadflow.network.LfBranch;
+import com.powsybl.na.network.LfBranch;
 import com.powsybl.sc.implementation.FrequencyType;
 import org.apache.commons.math3.complex.Complex;
 import org.apache.commons.math3.complex.ComplexUtils;

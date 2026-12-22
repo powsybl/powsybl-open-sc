@@ -14,14 +14,14 @@ import com.powsybl.iidm.network.extensions.GeneratorFortescue;
 import com.powsybl.iidm.network.extensions.GeneratorShortCircuit;
 import com.powsybl.iidm.network.extensions.LineFortescue;
 import com.powsybl.iidm.network.extensions.WindingConnectionType;
-import com.powsybl.openloadflow.network.*;
+import com.powsybl.na.network.*;
 import com.powsybl.sc.extensions.*;
 import com.powsybl.sc.implementation.FrequencyType;
 import org.apache.commons.math3.complex.Complex;
 
 import java.util.Objects;
 
-import static com.powsybl.openloadflow.util.PerUnit.SB;
+import static com.powsybl.na.commons.PerUnit.SB;
 import static com.powsybl.sc.extensions.FortescueConstants.*;
 import static com.powsybl.sc.extensions.GeneratorShortCircuit2.DEFAULT_SUB_TRANS_RD;
 import static com.powsybl.sc.extensions.GeneratorShortCircuit2.DEFAULT_TRANS_RD;
@@ -227,6 +227,9 @@ public final class ShortCircuitExtensions {
 
     private static void addGeneratorExtension(Network network, LfGenerator lfGenerator, ShortCircuitNormExtensions shortCircuitNormExtensions) {
         Generator generator = network.getGenerator(lfGenerator.getOriginalId());
+        if (generator == null) {
+            return;
+        }
 
         double transX = DEFAULT_TRANS_XD;
         double subtransX = DEFAULT_SUB_TRANS_XD;

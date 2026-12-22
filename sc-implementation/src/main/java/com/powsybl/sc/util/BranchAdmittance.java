@@ -8,9 +8,9 @@
 package com.powsybl.sc.util;
 
 import com.powsybl.math.matrix.ComplexMatrix;
-import com.powsybl.openloadflow.network.LfBranch;
-import com.powsybl.openloadflow.network.PiModel;
-import com.powsybl.openloadflow.network.PiModelArray;
+import com.powsybl.na.network.LfBranch;
+import com.powsybl.na.network.PiModel;
+import com.powsybl.na.network.PiModelArray;
 import com.powsybl.sc.implementation.FrequencyType;
 import com.powsybl.sc.implementation.OpenShortCircuitParameters;
 import com.powsybl.sc.util.extensions.AdmittanceConstants;

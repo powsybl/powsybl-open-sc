@@ -7,8 +7,8 @@
  */
 package com.powsybl.sc.util;
 
-import com.powsybl.openloadflow.equations.EquationTerm;
-import com.powsybl.openloadflow.equations.Variable;
+import com.powsybl.na.equations.EquationTerm;
+import com.powsybl.na.equations.Variable;
 
 /**
  * @author Geoffroy Jamgotchian <geoffroy.jamgotchian at gmail.com>

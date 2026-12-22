@@ -7,8 +7,8 @@
  */
 package com.powsybl.sc.implementation;
 
-import com.powsybl.openloadflow.network.LfBranch;
-import com.powsybl.openloadflow.network.LfBus;
+import com.powsybl.na.network.LfBranch;
+import com.powsybl.na.network.LfBus;
 import com.powsybl.sc.util.FeederResult;
 import com.powsybl.sc.util.FeedersAtBusResult;
 import com.powsybl.shortcircuit.FortescueValue;

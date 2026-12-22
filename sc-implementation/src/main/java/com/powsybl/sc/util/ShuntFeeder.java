@@ -10,10 +10,10 @@ package com.powsybl.sc.util;
 import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.ShuntCompensator;
-import com.powsybl.openloadflow.network.LfBus;
+import com.powsybl.na.network.LfBus;
 import org.apache.commons.math3.complex.Complex;
 
-import static com.powsybl.openloadflow.util.PerUnit.SB;
+import static com.powsybl.na.commons.PerUnit.SB;
 
 /**
  * @author Hadrien Godard <hadrien.godard at artelys.com>

@@ -9,7 +9,7 @@ package com.powsybl.sc.implementation;
 
 import com.powsybl.iidm.network.ThreeSides;
 import com.powsybl.math.matrix.ComplexMatrix;
-import com.powsybl.openloadflow.network.*;
+import com.powsybl.na.network.*;
 import com.powsybl.sc.util.*;
 import com.powsybl.shortcircuit.FortescueValue;
 import com.powsybl.shortcircuit.ShortCircuitParameters;

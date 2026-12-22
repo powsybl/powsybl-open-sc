@@ -11,10 +11,10 @@ import com.powsybl.math.matrix.DenseMatrix;
 import com.powsybl.math.matrix.LUDecomposition;
 import com.powsybl.math.matrix.Matrix;
 import com.powsybl.math.matrix.MatrixFactory;
-import com.powsybl.openloadflow.equations.*;
-import com.powsybl.openloadflow.network.LfBus;
-import com.powsybl.openloadflow.network.LfNetwork;
-import com.powsybl.openloadflow.network.util.VoltageInitializer;
+import com.powsybl.na.equations.*;
+import com.powsybl.na.network.LfBus;
+import com.powsybl.na.network.LfNetwork;
+import com.powsybl.na.network.util.VoltageInitializer;
 import org.apache.commons.math3.complex.Complex;
 
 import java.util.*;

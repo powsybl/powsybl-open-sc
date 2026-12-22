@@ -57,8 +57,8 @@
     <properties>
         <java.version>21</java.version>
 
-        <powsybl-core.version>7.4.2</powsybl-core.version>
-        <powsybl-open-loadflow.version>2.4.0</powsybl-open-loadflow.version>
+        <powsybl-core.version>7.5.1</powsybl-core.version>
+        <powsybl-network-analysis.version>3.0.2</powsybl-network-analysis.version>
     </properties>
 
     <profiles>
@@ -99,8 +99,23 @@
             </dependency>
             <dependency>
                 <groupId>com.powsybl</groupId>
+                <artifactId>powsybl-na-network</artifactId>
+                <version>${powsybl-network-analysis.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.powsybl</groupId>
+                <artifactId>powsybl-na-equations</artifactId>
+                <version>${powsybl-network-analysis.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.powsybl</groupId>
+                <artifactId>powsybl-na-commons</artifactId>
+                <version>${powsybl-network-analysis.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.powsybl</groupId>
                 <artifactId>powsybl-open-loadflow</artifactId>
-                <version>${powsybl-open-loadflow.version}</version>
+                <version>${powsybl-network-analysis.version}</version>
             </dependency>
             <!-- project artifacts -->
             <dependency>

@@ -9,10 +9,10 @@ package com.powsybl.sc.util;
 
 import com.powsybl.iidm.network.Network;
 import com.powsybl.math.matrix.DenseMatrix;
-import com.powsybl.openloadflow.equations.EquationSystem;
-import com.powsybl.openloadflow.network.LfBranch;
-import com.powsybl.openloadflow.network.LfBus;
-import com.powsybl.openloadflow.network.LfNetwork;
+import com.powsybl.na.equations.EquationSystem;
+import com.powsybl.na.network.LfBranch;
+import com.powsybl.na.network.LfBus;
+import com.powsybl.na.network.LfNetwork;
 import com.powsybl.sc.implementation.FrequencyType;
 import com.powsybl.sc.implementation.OpenShortCircuitParameters;
 import com.powsybl.shortcircuit.ShortCircuitParameters;
