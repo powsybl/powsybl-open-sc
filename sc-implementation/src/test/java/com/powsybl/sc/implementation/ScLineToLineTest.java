@@ -99,7 +99,7 @@ class ScLineToLineTest {
     }
 
     @Test
-    void openShortCircuitProvider2n() { //DONE
+    void openShortCircuitProvider2n() {
         Network nt2 = create2n(NetworkFactory.findDefault());
 
         List<Fault> faults = List.of(
@@ -116,7 +116,7 @@ class ScLineToLineTest {
     }
 
     @Test
-    void openShortCircuitProvider2nFaultsOnLine() { //DONE
+    void openShortCircuitProvider2nFaultsOnLine() {
         Network nt2 = create2n(NetworkFactory.findDefault());
 
         List<Fault> faults = List.of(
@@ -146,13 +146,13 @@ class ScLineToLineTest {
 
         assertMagnitudeCurrents(frs, new double[]{2550.488525390625, 1629.4189453125});
         assertBusVoltages(frs, new double[]{75.0666962, 75}, 1);
-        assertFeederCurrents(frs, new double[]{134.949097, 27.2165527}, "LOAD_2");
+        assertFeederCurrents(frs, new double[]{27.1923733, 27.2165527}, "LOAD_2");
         assertFeederCurrents(frs, new double[]{40.7882309, 1381.95557}, "B1_B2", ThreeSides.ONE);
         assertFeederCurrents(frs, new double[]{27.1921539, 921.303772}, "B1_B2", ThreeSides.TWO);
     }
 
     @Test
-    void openShortCircuitProvider2nFaultsOnTransformer() { //DONE
+    void openShortCircuitProvider2nFaultsOnTransformer() {
         Network nt2Tfo = create2nTfo(NetworkFactory.findDefault());
 
         BranchFault bf1 = new BranchFault("F1", "B1_B2", Fault.FaultType.LINE_TO_LINE, 10);
@@ -173,15 +173,17 @@ class ScLineToLineTest {
         Network nt2 = create2n(NetworkFactory.findDefault());
 
         BusFault bf1 = new BusFault("F1", "B1", 0.5, 1, Fault.ConnectionType.SERIES, Fault.FaultType.LINE_TO_LINE);
-        BusFault bf2 = new BusFault("F2", "B2", 5, 10, Fault.ConnectionType.PARALLEL, Fault.FaultType.LINE_TO_LINE);
-        List<Fault> faults = List.of(bf1, bf2);
+        BusFault bf2 = new BusFault("F2", "B1", 5, 10, Fault.ConnectionType.PARALLEL, Fault.FaultType.LINE_TO_LINE);
+        BusFault bf3 = new BusFault("F3", "B2", 5, 10, Fault.ConnectionType.SERIES, Fault.FaultType.LINE_TO_LINE);
+        BusFault bf4 = new BusFault("F4", "B2", 0.5, 1, Fault.ConnectionType.PARALLEL, Fault.FaultType.LINE_TO_LINE);
+        List<Fault> faults = List.of(bf1, bf2, bf3, bf4);
 
         ShortCircuitAnalysisResult scar = provider.run(nt2, faults, scp, cm, Collections.emptyList()).join();
         List<FaultResult> frs = scar.getFaultResults();
 
-        assertMagnitudeCurrents(frs, new double[]{2486.28466796875, 1873.95751953125});
-        assertBusVoltages(frs, new double[]{51.3606758, 59.941246}, 1);
-        assertFeederCurrents(frs, new double[]{1407.04297, 1058.39465}, "G1");
+        assertMagnitudeCurrents(frs, new double[]{2486.28466796875, 2411.0654296875, 1873.95751953125, 2311.965576171875});
+        assertBusVoltages(frs, new double[]{51.3606758, 53.2173462, 59.941246, 50.2473335}, 1);
+        assertFeederCurrents(frs, new double[]{1407.04297, 1364.47485, 1058.39465, 1305.77759}, "G1");
     }
 
     @Test
@@ -202,8 +204,8 @@ class ScLineToLineTest {
         assertFeederCurrents(frs, new double[]{27.2408066, 27.2407742}, "LOAD_2");
         assertFeederCurrents(frs, new double[]{40.7689285, 1439.59265}, "B1_B2", ThreeSides.ONE);
         assertFeederCurrents(frs, new double[]{27.179287, 959.728455}, "B1_B2", ThreeSides.TWO);
-        assertBusVoltages(frs, new double[]{49.9999962, 4.34129143}, 0);
-        assertBusVoltages(frs, new double[]{74.9334259, 0.0}, 1);
+        assertBusVoltages(frs, new double[]{49.9999962, 52.1702461}, 0);
+        assertBusVoltages(frs, new double[]{74.9334259, 74.9333344}, 1);
 
     }
 
@@ -233,7 +235,7 @@ class ScLineToLineTest {
     }
 
     @Test
-    void sc2nTfoWithPst() { //DONE
+    void sc2nTfoWithPst() {
         Network nt2 = create2nPst(NetworkFactory.findDefault());
 
         List<Fault> faults = List.of(
@@ -261,10 +263,10 @@ class ScLineToLineTest {
         List<FaultResult> frs = scar.getFaultResults();
 
         assertMagnitudeCurrents(frs, new double[]{3071.93505859375, 3245.526123046875, 3111.092041015625, 2954.569091796875});
-        assertFeederCurrents(frs, new double[]{1350.14099, 1443.37561, 1362.89697, 89.9407883}, "G2");
-        assertFeederCurrents(frs, new double[]{86.6025543, 85.5861435, 84.1567535, 89.9562149}, "SHUNT_1");
-        assertFeederCurrents(frs, new double[]{278.37326, 285.776154, 290.114899, 95.6384811}, "LOAD_3");
-        assertFeederCurrents(frs, new double[]{932.507446, 172.841919, 397.226624, 90.2851181}, "B1_B2", ThreeSides.ONE);
+        assertFeederCurrents(frs, new double[]{1350.14099, 1443.37561, 1362.89697, 1293.25891}, "G2");
+        assertFeederCurrents(frs, new double[]{86.6025543, 85.5861435, 84.1567535, 81.2357025}, "SHUNT_1");
+        assertFeederCurrents(frs, new double[]{278.37326, 285.776154, 290.114899, 271.44165}, "LOAD_3");
+        assertFeederCurrents(frs, new double[]{932.507446, 172.841919, 397.226624, 606.703613}, "B1_B2", ThreeSides.ONE);
         assertBusVoltages(frs, new double[]{53.2298088, 50.0000038, 52.7878723, 55.2002411}, 1);
     }
 

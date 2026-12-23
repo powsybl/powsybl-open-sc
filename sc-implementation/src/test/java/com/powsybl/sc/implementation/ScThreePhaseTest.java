@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-public class ShortCircuitBalancedTest {
+public class ScThreePhaseTest {
 
     private static final double DELTA_I_A = 1e-2;
     private static final double DELTA_I_KA = DELTA_I_A / 1e3; // For tests not using Core API -> to be replaced
@@ -675,14 +675,14 @@ public class ShortCircuitBalancedTest {
     private static void assertMagnitudeCurrents(List<FaultResult> faultResults, double[] expected) {
         for (int i = 0; i < expected.length; i++) {
             MagnitudeFaultResult result = (MagnitudeFaultResult) faultResults.get(i);
-            assertEquals(expected[i], result.getCurrent(), ShortCircuitBalancedTest.DELTA_I_A);
+            assertEquals(expected[i], result.getCurrent(), ScThreePhaseTest.DELTA_I_A);
         }
     }
 
     private static void assertFeederCurrents(List<FaultResult> faultResults, double[] expected, String feederId) {
         for (int i = 0; i < expected.length; i++) {
             double result = faultResults.get(i).getFeederCurrent(feederId);
-            assertEquals(expected[i], result, ShortCircuitBalancedTest.DELTA_I_A);
+            assertEquals(expected[i], result, ScThreePhaseTest.DELTA_I_A);
         }
     }
 
@@ -690,7 +690,7 @@ public class ShortCircuitBalancedTest {
         for (int i = 0; i < expected.length; i++) {
             MagnitudeShortCircuitBusResults magnitudeResult = (MagnitudeShortCircuitBusResults) faultResults.get(i).getShortCircuitBusResults().get(busNum);
             double result = magnitudeResult.getVoltage();
-            assertEquals(expected[i], result, ShortCircuitBalancedTest.DELTA_V);
+            assertEquals(expected[i], result, ScThreePhaseTest.DELTA_V);
         }
     }
 }
