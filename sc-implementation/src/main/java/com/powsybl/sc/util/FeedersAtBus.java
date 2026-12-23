@@ -7,13 +7,11 @@
  */
 package com.powsybl.sc.util;
 
-import com.powsybl.iidm.network.Bus;
-
 import java.util.List;
 
 /**
  * @author Jean-Baptiste Heyberger <jbheyberger at gmail.com>
  */
-public record FeedersAtBus(List<Feeder> feeders, Bus feedersBus) {
+public record FeedersAtBus(List<Feeder> feeders) {
 
 }

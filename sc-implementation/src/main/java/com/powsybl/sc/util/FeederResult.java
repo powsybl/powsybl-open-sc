@@ -7,7 +7,6 @@
  */
 package com.powsybl.sc.util;
 
-import com.powsybl.iidm.network.Bus;
 import org.apache.commons.math3.complex.Complex;
 
 /**
@@ -17,20 +16,11 @@ public class FeederResult {
 
     private final Feeder feeder;
 
-    private Complex iContribution;
+    private final Complex iContribution;
 
     public FeederResult(Feeder feeder, Complex i) {
         this.feeder = feeder;
         this.iContribution = i;
-    }
-
-    public void updateIcontribution(Complex i) {
-        iContribution = iContribution.add(i);
-    }
-
-    public void printContributions(Bus bus) {
-        System.out.println(" ix(" + feeder.getId() + ", " + feeder.getFeederType() + ") = " + iContribution.getReal() + " + j(" + iContribution.getImaginary() + ")  Module I = "
-                + 1000. * 100. / bus.getVoltageLevel().getNominalV() / Math.sqrt(3.) * iContribution.abs());
     }
 
     public Complex getIContribution() {

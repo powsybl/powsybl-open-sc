@@ -111,7 +111,7 @@ class ScLineToLineTest {
 
         assertMagnitudeCurrents(frs, new double[]{2550.48583984375, 2323.265380859375});
         assertBusVoltages(frs, new double[]{50.1000938, 50}, 1);
-        assertFeederCurrents(frs, new double[]{1443.37585, 1312.15979}, "G_1");
+        assertFeederCurrents(frs, new double[]{1443.37585, 1312.15979}, "G1");
 
     }
 

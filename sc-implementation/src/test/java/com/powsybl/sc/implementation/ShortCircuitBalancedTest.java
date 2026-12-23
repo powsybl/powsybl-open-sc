@@ -171,7 +171,7 @@ public class ShortCircuitBalancedTest {
 
         assertMagnitudeCurrents(frs, new double[]{2916.471923828125, 2756.23681640625});
         assertBusVoltages(frs, new double[]{0.25409779, 0.0848021209}, 1);
-        assertFeederCurrents(frs, new double[]{2858.16968, 2697.89844}, "G1"); // TODO: fix opensc
+        assertFeederCurrents(frs, new double[]{2858.16968, 2697.89844}, "G1");
     }
 
     @Test

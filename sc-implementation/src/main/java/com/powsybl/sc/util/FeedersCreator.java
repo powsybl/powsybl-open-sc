@@ -53,15 +53,12 @@ public final class FeedersCreator {
         FeedersAtLfNetwork feeders = new FeedersAtLfNetwork();
         for (LfBus lfBus : lfNetwork.getBuses()) {
             Bus mergedBus = network.getBusView().getBus(lfBus.getId());
-            if (mergedBus == null) {
-                // Not an original bus, no feeder to create here
-                feeders.lfBusToFeeders.put(lfBus, new FeedersAtBus(Collections.emptyList(), null));
-            } else {
-                mergedBus.getVoltageLevel().getBusBreakerView().getBusStreamFromBusViewBusId(mergedBus.getId()).forEach(bus -> {
-                    List<Feeder> busFeeders = createBusFeeders(bus);
-                    feeders.lfBusToFeeders.put(lfBus, new FeedersAtBus(busFeeders, bus));
-                });
-            }
+            List<Feeder> busFeeders = mergedBus == null
+                    ? Collections.emptyList() // not an original bus, no feeder to create here
+                    : mergedBus.getVoltageLevel().getBusBreakerView().getBusStreamFromBusViewBusId(mergedBus.getId())
+                        .flatMap(bus -> createBusFeeders(bus).stream())
+                        .toList();
+            feeders.lfBusToFeeders.put(lfBus, new FeedersAtBus(busFeeders));
         }
         return feeders;
     }
